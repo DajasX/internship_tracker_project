@@ -1,0 +1,96 @@
+# Internship Tracker
+
+A console app for keeping track of internship applications: where you applied,
+what stage each application is at, and how your search is going overall.
+
+## Features
+
+- Add an application: company, position, link to the posting, optional note
+- List all applications or filter them by status
+- Change an application's status with an optional comment
+- Full status history for every application (what changed and when)
+- Statistics: applications per status, how many reached an interview,
+  offers and rejections with percentages
+- Delete an application
+
+### Statuses
+
+| Status    | Meaning                            |
+|-----------|------------------------------------|
+| Wishlist  | Want to apply, haven't yet         |
+| Applied   | Application sent                   |
+| Test task | Received a test assignment         |
+| Interview | Got invited to an interview        |
+| Offer     | Received an offer                  |
+| Rejected  | Got rejected                       |
+| Withdrawn | Withdrew the application myself    |
+
+## Tech stack
+
+- Java 21
+- Maven
+- SQLite (via [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc)) — plain JDBC, no ORM
+
+## Getting started
+
+### Requirements
+
+- JDK 21 or newer
+- Maven 3.9+
+
+### Build
+
+```bash
+mvn package
+```
+
+This creates a runnable jar with all dependencies: `target/internship-tracker.jar`.
+
+### Run
+
+```bash
+java -jar target/internship-tracker.jar
+```
+
+Data is stored in `tracker.db` in the current directory. To use a different
+database file, pass its path as an argument:
+
+```bash
+java -jar target/internship-tracker.jar path/to/my.db
+```
+
+## Project structure
+
+```
+src/main/java/com/tracker/
+├── Main.java                         entry point
+├── model/
+│   ├── Application.java              an internship application
+│   ├── Status.java                   application stages
+│   └── StatusChange.java             one entry in the status history
+├── repository/
+│   ├── ApplicationRepository.java    storage interface
+│   ├── SqliteApplicationRepository.java  SQLite implementation
+│   └── Database.java                 connection and schema
+├── service/
+│   ├── TrackerService.java           adding applications, changing statuses
+│   └── StatisticsService.java        statistics
+└── ui/
+    └── ConsoleMenu.java              console menu
+```
+
+Every status change is saved to a separate `status_history` table, so new
+statistics (response time, monthly numbers, conversion funnel) can be calculated
+from existing data without changing how it is stored.
+
+## Roadmap
+
+- [ ] Edit application details
+- [ ] Enter the application date manually
+- [ ] Search by company name
+- [ ] Unit tests (JUnit)
+- [ ] Conversion funnel and average response time
+- [ ] Monthly statistics
+- [ ] Interview records and upcoming events
+- [ ] Export to CSV
+- [ ] Web interface (Spring Boot)
