@@ -1,0 +1,164 @@
+package com.tracker.ui;
+
+import com.tracker.model.Application;
+import com.tracker.model.Status;
+import com.tracker.model.StatusChange;
+import com.tracker.service.StatisticsService;
+import com.tracker.service.TrackerService;
+
+import java.io.Console;
+import java.nio.charset.Charset;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Scanner;
+
+/** Text menu in the console. */
+public class ConsoleMenu {
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    private final TrackerService tracker;
+    private final StatisticsService statistics;
+    private final Scanner in;
+
+    public ConsoleMenu(TrackerService tracker, StatisticsService statistics) {
+        this.tracker = tracker;
+        this.statistics = statistics;
+        Console console = System.console();
+        Charset charset = console != null ? console.charset() : Charset.defaultCharset();
+        this.in = new Scanner(System.in, charset);
+    }
+
+    public void run() {
+        System.out.println("=== Internship Tracker ===");
+        while (true) {
+            System.out.println();
+            System.out.println("1. Add application");
+            System.out.println("2. Show all applications");
+            System.out.println("3. Filter by status");
+            System.out.println("4. Change status");
+            System.out.println("5. Application history");
+            System.out.println("6. Statistics");
+            System.out.println("7. Delete application");
+            System.out.println("0. Exit");
+            String choice = ask("Choice");
+            if (choice == null) {
+                return; // input ended
+            }
+            try {
+                switch (choice) {
+                    case "1" -> add();
+                    case "2" -> printList(tracker.all());
+                    case "3" -> printList(tracker.byStatus(askStatus()));
+                    case "4" -> changeStatus();
+                    case "5" -> history();
+                    case "6" -> stats();
+                    case "7" -> delete();
+                    case "0" -> {
+                        System.out.println("Bye!");
+                        return;
+                    }
+                    default -> System.out.println("No such option.");
+                }
+            } catch (IllegalArgumentException | java.util.NoSuchElementException e) {
+                System.out.println("Error: " + e.getMessage());
+            }
+        }
+    }
+
+    private void add() {
+        String company = ask("Company");
+        String position = ask("Position");
+        String url = ask("Link (optional)");
+        String notes = ask("Note (optional)");
+        Application a = tracker.add(company, position, url, notes);
+        System.out.println("Added, id = " + a.getId());
+    }
+
+    private void changeStatus() {
+        long id = askId();
+        Application a = tracker.get(id);
+        System.out.println("Current: " + a.getStatus().title());
+        Status status = askStatus();
+        String comment = ask("Comment (optional)");
+        tracker.changeStatus(id, status, comment);
+        System.out.println("Status updated: " + status.title());
+    }
+
+    private void history() {
+        long id = askId();
+        Application a = tracker.get(id);
+        System.out.println(a.getCompany() + " — " + a.getPosition());
+        for (StatusChange c : tracker.history(id)) {
+            String from = c.fromStatus() == null ? "—" : c.fromStatus().title();
+            System.out.printf("  %s  %s → %s%s%n", c.changedAt().format(DATE_TIME), from, c.toStatus().title(),
+                    c.comment() == null ? "" : "  (" + c.comment() + ")");
+        }
+    }
+
+    private void stats() {
+        StatisticsService.Stats s = statistics.calculate();
+        System.out.println("Total applications: " + s.total());
+        System.out.println("Current by status:");
+        s.byCurrentStatus().forEach((status, count) ->
+                System.out.printf("  %-20s %d%n", status.title(), count));
+        System.out.printf("Reached interview: %d (%.0f%%)%n", s.reachedInterview(), s.percent(s.reachedInterview()));
+        System.out.printf("Offers: %d (%.0f%%)%n", s.offers(), s.percent(s.offers()));
+        System.out.printf("Rejections: %d (%.0f%%)%n", s.rejections(), s.percent(s.rejections()));
+    }
+
+    private void delete() {
+        long id = askId();
+        String confirm = ask("Really delete application " + id + "? (y/n)");
+        if ("y".equalsIgnoreCase(confirm)) {
+            System.out.println(tracker.delete(id) ? "Deleted." : "Not found.");
+        }
+    }
+
+    private void printList(List<Application> list) {
+        if (list.isEmpty()) {
+            System.out.println("Nothing here.");
+            return;
+        }
+        System.out.printf("%-4s %-20s %-25s %-18s %-11s %s%n", "id", "Company", "Position", "Status", "Date", "Link");
+        for (Application a : list) {
+            System.out.printf("%-4d %-20s %-25s %-18s %-11s %s%n",
+                    a.getId(), cut(a.getCompany(), 20), cut(a.getPosition(), 25), a.getStatus().title(),
+                    a.getAppliedDate() == null ? "" : a.getAppliedDate().format(DATE),
+                    a.getUrl() == null ? "" : a.getUrl());
+        }
+    }
+
+    private Status askStatus() {
+        Status[] values = Status.values();
+        for (int i = 0; i < values.length; i++) {
+            System.out.println("  " + (i + 1) + ". " + values[i].title());
+        }
+        int n = parseInt(ask("Status number"));
+        if (n < 1 || n > values.length) {
+            throw new IllegalArgumentException("No status with number " + n);
+        }
+        return values[n - 1];
+    }
+
+    private long askId() {
+        return parseInt(ask("Application id"));
+    }
+
+    private int parseInt(String s) {
+        try {
+            return Integer.parseInt(s == null ? "" : s.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("A number was expected");
+        }
+    }
+
+    private String ask(String prompt) {
+        System.out.print(prompt + ": ");
+        return in.hasNextLine() ? in.nextLine().trim() : null;
+    }
+
+    private static String cut(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max - 1) + "…";
+    }
+}

@@ -1,0 +1,10 @@
+# Maven build output
+target/
+
+# Personal database with applications
+*.db
+
+# IDE
+.vscode/
+.idea/
+*.iml
