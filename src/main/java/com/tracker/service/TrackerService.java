@@ -18,13 +18,8 @@ public class TrackerService {
     }
 
     public Application add(String company, String position, String url, String notes) {
-        if (company == null || company.isBlank()) {
-            throw new IllegalArgumentException("Company name is required");
-        }
-        if (position == null || position.isBlank()) {
-            throw new IllegalArgumentException("Position is required");
-        }
-        Application a = new Application(company.trim(), position.trim(), blankToNull(url));
+        Application a = new Application(requireText(company, "Company name"),
+                requireText(position, "Position"), blankToNull(url));
         a.setNotes(blankToNull(notes));
         LocalDateTime now = LocalDateTime.now();
         a.setCreatedAt(now);
@@ -48,6 +43,30 @@ public class TrackerService {
         return a;
     }
 
+    /**
+     * Updates only the fields that are passed: {@code null} keeps the current value,
+     * an empty string clears an optional field (link, note).
+     * Status is changed only via {@link #changeStatus}.
+     */
+    public Application updateDetails(long id, String company, String position, String url, String notes) {
+        Application a = get(id);
+        if (company != null) {
+            a.setCompany(requireText(company, "Company name"));
+        }
+        if (position != null) {
+            a.setPosition(requireText(position, "Position"));
+        }
+        if (url != null) {
+            a.setUrl(blankToNull(url));
+        }
+        if (notes != null) {
+            a.setNotes(blankToNull(notes));
+        }
+        a.setUpdatedAt(LocalDateTime.now());
+        repository.update(a);
+        return a;
+    }
+
     public Application get(long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Application with id=" + id + " not found"));
@@ -67,6 +86,13 @@ public class TrackerService {
 
     public boolean delete(long id) {
         return repository.delete(id);
+    }
+
+    private static String requireText(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+        return value.trim();
     }
 
     private static String blankToNull(String s) {

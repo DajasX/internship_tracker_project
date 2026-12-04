@@ -37,9 +37,10 @@ public class ConsoleMenu {
             System.out.println("2. Show all applications");
             System.out.println("3. Filter by status");
             System.out.println("4. Change status");
-            System.out.println("5. Application history");
-            System.out.println("6. Statistics");
-            System.out.println("7. Delete application");
+            System.out.println("5. Edit application");
+            System.out.println("6. Application history");
+            System.out.println("7. Statistics");
+            System.out.println("8. Delete application");
             System.out.println("0. Exit");
             String choice = ask("Choice");
             if (choice == null) {
@@ -51,9 +52,10 @@ public class ConsoleMenu {
                     case "2" -> printList(tracker.all());
                     case "3" -> printList(tracker.byStatus(askStatus()));
                     case "4" -> changeStatus();
-                    case "5" -> history();
-                    case "6" -> stats();
-                    case "7" -> delete();
+                    case "5" -> edit();
+                    case "6" -> history();
+                    case "7" -> stats();
+                    case "8" -> delete();
                     case "0" -> {
                         System.out.println("Bye!");
                         return;
@@ -83,6 +85,33 @@ public class ConsoleMenu {
         String comment = ask("Comment (optional)");
         tracker.changeStatus(id, status, comment);
         System.out.println("Status updated: " + status.title());
+    }
+
+    private void edit() {
+        long id = askId();
+        Application a = tracker.get(id);
+        System.out.println("Press Enter to keep the current value, type - to clear an optional field.");
+        String company = askChange("Company", a.getCompany(), false);
+        String position = askChange("Position", a.getPosition(), false);
+        String url = askChange("Link", a.getUrl(), true);
+        String notes = askChange("Note", a.getNotes(), true);
+        tracker.updateDetails(id, company, position, url, notes);
+        System.out.println("Application updated.");
+    }
+
+    /**
+     * Asks for a new value of a field. Returns {@code null} if the user pressed Enter (keep it),
+     * an empty string if the user typed "-" for an optional field (clear it), otherwise the new value.
+     */
+    private String askChange(String prompt, String current, boolean optional) {
+        String input = ask(prompt + " [" + (current == null ? "" : current) + "]");
+        if (input == null || input.isEmpty()) {
+            return null;
+        }
+        if (optional && input.equals("-")) {
+            return "";
+        }
+        return input;
     }
 
     private void history() {

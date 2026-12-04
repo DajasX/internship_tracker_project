@@ -8,6 +8,7 @@ what stage each application is at, and how your search is going overall.
 - Add an application: company, position, link to the posting, optional note
 - List all applications or filter them by status
 - Change an application's status with an optional comment
+- Edit company, position, link and note
 - Full status history for every application (what changed and when)
 - Statistics: applications per status, how many reached an interview,
   offers and rejections with percentages
@@ -85,7 +86,7 @@ from existing data without changing how it is stored.
 
 ## Roadmap
 
-- [ ] Edit application details
+- [x] Edit application details
 - [ ] Enter the application date manually
 - [ ] Search by company name
 - [ ] Unit tests (JUnit)
