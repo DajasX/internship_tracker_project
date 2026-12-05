@@ -89,7 +89,7 @@ from existing data without changing how it is stored.
 
 - [x] Edit application details
 - [x] Enter the application date manually
-- [ ] Search by company name
+- [x] Search by company name
 - [ ] Unit tests (JUnit)
 - [ ] Conversion funnel and average response time
 - [ ] Monthly statistics

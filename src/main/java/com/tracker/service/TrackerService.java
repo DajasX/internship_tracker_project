@@ -87,6 +87,11 @@ public class TrackerService {
         return repository.findByStatus(status);
     }
 
+    /** Case-insensitive search by part of the company name. */
+    public List<Application> searchByCompany(String query) {
+        return repository.findByCompany(requireText(query, "Search text"));
+    }
+
     public List<StatusChange> history(long id) {
         return repository.findHistory(id);
     }

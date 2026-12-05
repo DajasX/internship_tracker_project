@@ -22,6 +22,9 @@ public interface ApplicationRepository {
 
     List<Application> findByStatus(Status status);
 
+    /** Applications whose company name contains {@code query}, case-insensitive. */
+    List<Application> findByCompany(String query);
+
     boolean delete(long id);
 
     void addStatusChange(StatusChange change);

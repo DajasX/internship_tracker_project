@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class SqliteApplicationRepository implements ApplicationRepository {
@@ -84,6 +85,16 @@ public class SqliteApplicationRepository implements ApplicationRepository {
     @Override
     public List<Application> findByStatus(Status status) {
         return query("SELECT * FROM applications WHERE status = ? ORDER BY id", status.name());
+    }
+
+    @Override
+    public List<Application> findByCompany(String query) {
+        // Filtering is done in Java on purpose: SQLite's LIKE and lower() ignore case
+        // only for ASCII letters, so a search for "zÜrich" would not find "zürich".
+        String needle = query.toLowerCase(Locale.ROOT);
+        return findAll().stream()
+                .filter(a -> a.getCompany().toLowerCase(Locale.ROOT).contains(needle))
+                .toList();
     }
 
     @Override
