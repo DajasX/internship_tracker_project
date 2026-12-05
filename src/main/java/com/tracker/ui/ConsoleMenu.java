@@ -8,7 +8,10 @@ import com.tracker.service.TrackerService;
 
 import java.io.Console;
 import java.nio.charset.Charset;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
 import java.util.Scanner;
 
@@ -16,6 +19,9 @@ import java.util.Scanner;
 public class ConsoleMenu {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    /** Strict parser for user input: rejects dates like 31.02.2026 instead of adjusting them. */
+    private static final DateTimeFormatter DATE_INPUT =
+            DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private final TrackerService tracker;
     private final StatisticsService statistics;
@@ -73,7 +79,8 @@ public class ConsoleMenu {
         String position = ask("Position");
         String url = ask("Link (optional)");
         String notes = ask("Note (optional)");
-        Application a = tracker.add(company, position, url, notes);
+        LocalDate appliedDate = parseDate(ask("Application date dd.mm.yyyy (Enter = today)"));
+        Application a = tracker.add(company, position, url, notes, appliedDate);
         System.out.println("Added, id = " + a.getId());
     }
 
@@ -95,7 +102,9 @@ public class ConsoleMenu {
         String position = askChange("Position", a.getPosition(), false);
         String url = askChange("Link", a.getUrl(), true);
         String notes = askChange("Note", a.getNotes(), true);
-        tracker.updateDetails(id, company, position, url, notes);
+        String current = a.getAppliedDate() == null ? "" : a.getAppliedDate().format(DATE);
+        LocalDate appliedDate = parseDate(ask("Application date dd.mm.yyyy [" + current + "]"));
+        tracker.updateDetails(id, company, position, url, notes, appliedDate);
         System.out.println("Application updated.");
     }
 
@@ -112,6 +121,18 @@ public class ConsoleMenu {
             return "";
         }
         return input;
+    }
+
+    /** Parses a date in dd.mm.yyyy format; returns {@code null} for empty input. */
+    private LocalDate parseDate(String input) {
+        if (input == null || input.isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(input, DATE_INPUT);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid date, expected format dd.mm.yyyy, e.g. 25.11.2026");
+        }
     }
 
     private void history() {

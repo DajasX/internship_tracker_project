@@ -5,6 +5,7 @@ import com.tracker.model.Status;
 import com.tracker.model.StatusChange;
 import com.tracker.repository.ApplicationRepository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -17,10 +18,12 @@ public class TrackerService {
         this.repository = repository;
     }
 
-    public Application add(String company, String position, String url, String notes) {
+    /** @param appliedDate date the application was sent; {@code null} means today */
+    public Application add(String company, String position, String url, String notes, LocalDate appliedDate) {
         Application a = new Application(requireText(company, "Company name"),
                 requireText(position, "Position"), blankToNull(url));
         a.setNotes(blankToNull(notes));
+        a.setAppliedDate(appliedDate == null ? LocalDate.now() : checkDate(appliedDate));
         LocalDateTime now = LocalDateTime.now();
         a.setCreatedAt(now);
         a.setUpdatedAt(now);
@@ -48,7 +51,8 @@ public class TrackerService {
      * an empty string clears an optional field (link, note).
      * Status is changed only via {@link #changeStatus}.
      */
-    public Application updateDetails(long id, String company, String position, String url, String notes) {
+    public Application updateDetails(long id, String company, String position, String url, String notes,
+                                     LocalDate appliedDate) {
         Application a = get(id);
         if (company != null) {
             a.setCompany(requireText(company, "Company name"));
@@ -61,6 +65,9 @@ public class TrackerService {
         }
         if (notes != null) {
             a.setNotes(blankToNull(notes));
+        }
+        if (appliedDate != null) {
+            a.setAppliedDate(checkDate(appliedDate));
         }
         a.setUpdatedAt(LocalDateTime.now());
         repository.update(a);
@@ -93,6 +100,13 @@ public class TrackerService {
             throw new IllegalArgumentException(field + " is required");
         }
         return value.trim();
+    }
+
+    private static LocalDate checkDate(LocalDate date) {
+        if (date.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Application date can't be in the future");
+        }
+        return date;
     }
 
     private static String blankToNull(String s) {
