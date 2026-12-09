@@ -32,6 +32,7 @@ what stage each application is at, and how your search is going overall.
 - Java 21
 - Maven
 - SQLite (via [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc)) — plain JDBC, no ORM
+- JUnit 5
 
 ## Getting started
 
@@ -60,6 +61,15 @@ database file, pass its path as an argument:
 ```bash
 java -jar target/internship-tracker.jar path/to/my.db
 ```
+
+### Tests
+
+```bash
+mvn test
+```
+
+Tests use an in-memory SQLite database (`:memory:`), so they never touch
+your `tracker.db`. `mvn package` also runs them before building the jar.
 
 ## Project structure
 
@@ -90,9 +100,13 @@ from existing data without changing how it is stored.
 - [x] Edit application details
 - [x] Enter the application date manually
 - [x] Search by company name
-- [ ] Unit tests (JUnit)
+- [x] Unit tests (JUnit)
 - [ ] Conversion funnel and average response time
 - [ ] Monthly statistics
 - [ ] Interview records and upcoming events
 - [ ] Export to CSV
 - [ ] Web interface (Spring Boot)
+- [ ] Your own tech stack and a "requirements" field for each application
+- [ ] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
+- [ ] Statistics on the most frequently missing skills
+- [ ] Optional: AI-based match assessment using a language model
