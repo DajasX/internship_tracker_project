@@ -2,7 +2,7 @@
 
 A console app for keeping track of internship applications: where you applied,
 what stage each application is at, and how your search is going overall.
-The list of applications can also be opened in a browser.
+Applications can also be viewed and edited in a browser.
 
 ## Features
 
@@ -77,8 +77,11 @@ java -jar target/internship-tracker.jar --web
 Then open http://localhost:8080. To stop it, press Ctrl+C in the terminal.
 It uses the same `tracker.db`; a different file can be passed after `--web`.
 
-For now the web interface shows the list of applications with a company search
-and a status filter. It has no login, so it only accepts connections from
+In the browser you can search and filter applications, add and edit them,
+change the status and see its history. Statistics, interviews, export and
+deleting are only in the console menu for now.
+
+The web interface has no login, so it only accepts connections from
 the same computer.
 
 ### Tests
@@ -116,7 +119,9 @@ src/main/java/com/tracker/
 │   └── ConsoleMenu.java              console menu
 └── web/
     ├── WebApplication.java           Spring Boot setup
-    └── ApplicationController.java    pages with applications
+    ├── ApplicationController.java    pages with applications
+    ├── ApplicationForm.java          what the user typed in the form
+    └── LocalRequestsFilter.java      rejects requests from other websites
 
 src/main/resources/
 ├── application.properties            web interface settings
@@ -140,8 +145,8 @@ from existing data without changing how it is stored.
 - [x] Export to CSV
 - [ ] Web interface (Spring Boot)
   - [x] List of applications with search and filter
-  - [ ] Adding, editing and changing status
-  - [ ] Statistics, interviews and export
+  - [x] Adding, editing and changing status
+  - [ ] Statistics, interviews, export and deleting
 - [ ] Your own tech stack and a "requirements" field for each application
 - [ ] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
 - [ ] Statistics on the most frequently missing skills
