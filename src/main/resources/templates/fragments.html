@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Parts shared by several pages -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}"></title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<th:block th:fragment="fields">
+    <p class="message failed" role="alert" th:if="${error}" th:text="${error}"></p>
+    <label>Company
+        <input name="company" required th:value="${form.company()}">
+    </label>
+    <label>Position
+        <input name="position" required th:value="${form.position()}">
+    </label>
+    <label>Link to the posting
+        <input name="url" th:value="${form.url()}">
+    </label>
+    <label>Application date
+        <input type="date" name="appliedDate" th:value="${form.appliedDate()}">
+    </label>
+    <label>Note
+        <textarea name="notes" rows="3" th:text="${form.notes()}"></textarea>
+    </label>
+</th:block>
+</body>
+</html>

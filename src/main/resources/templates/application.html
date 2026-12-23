@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${app.company})}"></head>
+<body>
+<main>
+    <a class="back" th:href="@{/}">All applications</a>
+    <h1 th:text="${app.company + ' — ' + app.position}"></h1>
+    <p class="message saved" role="status" th:if="${param.saved != null and error == null}">Saved.</p>
+
+    <h2>Status: <span class="status" th:classappend="${app.status.name().toLowerCase()}"
+                      th:text="${app.status.title()}"></span></h2>
+    <form class="form" method="post" th:action="@{/applications/{id}/status(id=${app.id})}">
+        <label>New status
+            <select name="status">
+                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}"
+                        th:selected="${s == app.status}"></option>
+            </select>
+        </label>
+        <label>Comment (optional)
+            <input name="comment">
+        </label>
+        <button type="submit">Change status</button>
+    </form>
+
+    <h2>Details</h2>
+    <form class="form" method="post" th:action="@{/applications/{id}(id=${app.id})}">
+        <th:block th:replace="~{fragments :: fields}"></th:block>
+        <button type="submit">Save details</button>
+    </form>
+
+    <h2>Status history</h2>
+    <div class="table">
+        <table>
+            <thead>
+            <tr>
+                <th>When</th>
+                <th>Status</th>
+                <th>Comment</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${history}">
+                <td class="date" th:text="${#temporals.format(c.changedAt, 'dd.MM.yyyy HH:mm')}"></td>
+                <td th:text="${c.toStatus.title()}"></td>
+                <td th:text="${c.comment}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
