@@ -1,14 +1,18 @@
 package com.tracker.ui;
 
 import com.tracker.model.Application;
+import com.tracker.model.Interview;
+import com.tracker.model.InterviewType;
 import com.tracker.model.Status;
 import com.tracker.model.StatusChange;
+import com.tracker.service.InterviewService;
 import com.tracker.service.StatisticsService;
 import com.tracker.service.TrackerService;
 
 import java.io.Console;
 import java.nio.charset.Charset;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
@@ -23,14 +27,18 @@ public class ConsoleMenu {
     /** Strict parser for user input: rejects dates like 31.02.2026 instead of adjusting them. */
     private static final DateTimeFormatter DATE_INPUT =
             DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter DATE_TIME_INPUT =
+            DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private final TrackerService tracker;
     private final StatisticsService statistics;
+    private final InterviewService interviews;
     private final Scanner in;
 
-    public ConsoleMenu(TrackerService tracker, StatisticsService statistics) {
+    public ConsoleMenu(TrackerService tracker, StatisticsService statistics, InterviewService interviews) {
         this.tracker = tracker;
         this.statistics = statistics;
+        this.interviews = interviews;
         Console console = System.console();
         Charset charset = console != null ? console.charset() : Charset.defaultCharset();
         this.in = new Scanner(System.in, charset);
@@ -49,6 +57,9 @@ public class ConsoleMenu {
             System.out.println("7. Application history");
             System.out.println("8. Statistics");
             System.out.println("9. Delete application");
+            System.out.println("10. Add interview");
+            System.out.println("11. Upcoming interviews");
+            System.out.println("12. Delete interview");
             System.out.println("0. Exit");
             String choice = ask("Choice");
             if (choice == null) {
@@ -65,6 +76,9 @@ public class ConsoleMenu {
                     case "7" -> history();
                     case "8" -> stats();
                     case "9" -> delete();
+                    case "10" -> addInterview();
+                    case "11" -> upcoming();
+                    case "12" -> deleteInterview();
                     case "0" -> {
                         System.out.println("Bye!");
                         return;
@@ -147,6 +161,11 @@ public class ConsoleMenu {
             System.out.printf("  %s  %s → %s%s%n", c.changedAt().format(DATE_TIME), from, c.toStatus().title(),
                     c.comment() == null ? "" : "  (" + c.comment() + ")");
         }
+        List<Interview> list = interviews.forApplication(id);
+        if (!list.isEmpty()) {
+            System.out.println("Interviews:");
+            list.forEach(i -> printInterview(i, ""));
+        }
     }
 
     private void stats() {
@@ -186,6 +205,70 @@ public class ConsoleMenu {
         if ("y".equalsIgnoreCase(confirm)) {
             System.out.println(tracker.delete(id) ? "Deleted." : "Not found.");
         }
+    }
+
+    private void addInterview() {
+        long id = askId();
+        Application a = tracker.get(id);
+        System.out.println(a.getCompany() + " — " + a.getPosition());
+        LocalDateTime scheduledAt = parseDateTime(ask("Date and time dd.mm.yyyy hh:mm"));
+        InterviewType type = askInterviewType();
+        String link = ask("Link to the call (optional)");
+        String notes = ask("Note (optional)");
+        interviews.add(id, scheduledAt, type, link, notes);
+        System.out.println("Interview added: " + scheduledAt.format(DATE_TIME));
+
+        Status status = a.getStatus();
+        if (status != Status.INTERVIEW && !status.isFinal()
+                && "y".equalsIgnoreCase(ask("Change status from " + status.title() + " to Interview? (y/n)"))) {
+            tracker.changeStatus(id, Status.INTERVIEW, null);
+            System.out.println("Status updated: " + Status.INTERVIEW.title());
+        }
+    }
+
+    private void upcoming() {
+        List<InterviewService.UpcomingInterview> list = interviews.upcoming(LocalDateTime.now());
+        if (list.isEmpty()) {
+            System.out.println("No upcoming interviews.");
+            return;
+        }
+        list.forEach(u -> printInterview(u.interview(),
+                "  " + u.application().getCompany() + " — " + u.application().getPosition()));
+    }
+
+    private void deleteInterview() {
+        long id = parseInt(ask("Interview id (shown in Upcoming interviews and Application history)"));
+        String confirm = ask("Really delete interview " + id + "? (y/n)");
+        if ("y".equalsIgnoreCase(confirm)) {
+            System.out.println(interviews.delete(id) ? "Deleted." : "Not found.");
+        }
+    }
+
+    private void printInterview(Interview i, String application) {
+        System.out.printf("  [%d] %s  %s%s%s%s%n", i.id(), i.scheduledAt().format(DATE_TIME), i.type().title(),
+                application, i.link() == null ? "" : "  " + i.link(),
+                i.notes() == null ? "" : "  (" + i.notes() + ")");
+    }
+
+    private LocalDateTime parseDateTime(String input) {
+        try {
+            return LocalDateTime.parse(input == null ? "" : input, DATE_TIME_INPUT);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(
+                    "Invalid date and time, expected format dd.mm.yyyy hh:mm, e.g. 25.11.2026 14:30");
+        }
+    }
+
+    private InterviewType askInterviewType() {
+        InterviewType[] values = InterviewType.values();
+        for (int i = 0; i < values.length; i++) {
+            System.out.println("  " + (i + 1) + ". " + values[i].title());
+        }
+        int n = parseInt(ask("Type number"));
+        if (n < 1 || n > values.length) {
+            throw new IllegalArgumentException("No interview type with number " + n);
+        }
+        return values[n - 1];
     }
 
     private void printList(List<Application> list) {

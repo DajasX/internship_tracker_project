@@ -14,6 +14,8 @@ what stage each application is at, and how your search is going overall.
 - Statistics: applications per status, rejections, conversion funnel
   (sent → moved forward → interview → offer), average response time
   and results by the month applications were sent
+- Interviews: date and time, type, link to the call and note;
+  a list of upcoming interviews, earliest first
 - Delete an application
 
 ### Statuses
@@ -79,14 +81,19 @@ src/main/java/com/tracker/
 ├── Main.java                         entry point
 ├── model/
 │   ├── Application.java              an internship application
+│   ├── Interview.java                an interview for an application
+│   ├── InterviewType.java            HR, technical, final, other
 │   ├── Status.java                   application stages
 │   └── StatusChange.java             one entry in the status history
 ├── repository/
 │   ├── ApplicationRepository.java    storage interface
 │   ├── SqliteApplicationRepository.java  SQLite implementation
+│   ├── InterviewRepository.java      interview storage interface
+│   ├── SqliteInterviewRepository.java    SQLite implementation
 │   └── Database.java                 connection and schema
 ├── service/
 │   ├── TrackerService.java           adding applications, changing statuses
+│   ├── InterviewService.java         interviews and upcoming events
 │   └── StatisticsService.java        statistics
 └── ui/
     └── ConsoleMenu.java              console menu
@@ -104,7 +111,7 @@ from existing data without changing how it is stored.
 - [x] Unit tests (JUnit)
 - [x] Conversion funnel and average response time
 - [x] Monthly statistics
-- [ ] Interview records and upcoming events
+- [x] Interview records and upcoming events
 - [ ] Export to CSV
 - [ ] Web interface (Spring Boot)
 - [ ] Your own tech stack and a "requirements" field for each application
