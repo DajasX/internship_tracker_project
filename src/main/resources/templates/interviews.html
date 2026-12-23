@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Upcoming interviews')}"></head>
+<body>
+<main>
+    <nav th:replace="~{fragments :: menu}"></nav>
+    <h1>Upcoming interviews</h1>
+    <p class="empty" th:if="${upcoming.isEmpty()}">No upcoming interviews. To add one, open an application.</p>
+    <div class="table" th:unless="${upcoming.isEmpty()}">
+        <table>
+            <thead>
+            <tr>
+                <th>When</th>
+                <th>Company</th>
+                <th>Position</th>
+                <th>Type</th>
+                <th>Link</th>
+                <th>Note</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${upcoming}">
+                <td class="date" th:text="${#temporals.format(u.interview.scheduledAt, 'dd.MM.yyyy HH:mm')}"></td>
+                <td><a th:href="@{/applications/{id}(id=${u.application.id})}" th:text="${u.application.company}"></a></td>
+                <td th:text="${u.application.position}"></td>
+                <td th:text="${u.interview.type.title()}"></td>
+                <td><th:block th:replace="~{fragments :: webLink(${u.interview.link}, 'Call')}"></th:block></td>
+                <td th:text="${u.interview.notes}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('New application')}"></head>
 <body>
 <main>
-    <a class="back" th:href="@{/}">All applications</a>
+    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>New application</h1>
     <form class="form" method="post" th:action="@{/applications}">
         <th:block th:replace="~{fragments :: fields}"></th:block>

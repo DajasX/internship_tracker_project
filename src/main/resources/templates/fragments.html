@@ -8,6 +8,20 @@
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
+<nav th:fragment="menu">
+    <a th:href="@{/}">Applications</a>
+    <a th:href="@{/interviews}">Upcoming interviews</a>
+    <a th:href="@{/statistics}">Statistics</a>
+</nav>
+
+<!-- Only web addresses become links, any other text is shown as it is -->
+<th:block th:fragment="webLink(url, title)">
+    <th:block th:if="${url != null}" th:with="web=${url.startsWith('https://') or url.startsWith('http://')}">
+        <a th:if="${web}" th:href="${url}" th:text="${title}" target="_blank" rel="noopener noreferrer"></a>
+        <span th:unless="${web}" th:text="${url}"></span>
+    </th:block>
+</th:block>
+
 <th:block th:fragment="fields">
     <p class="message failed" role="alert" th:if="${error}" th:text="${error}"></p>
     <label>Company

@@ -43,9 +43,16 @@ h2 {
     margin: 0;
 }
 
-.back {
-    display: inline-block;
-    margin-bottom: 16px;
+h3 {
+    margin: 24px 0 16px;
+    font-size: 16px;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-bottom: 32px;
 }
 
 a {
@@ -174,4 +181,26 @@ th {
 
 .count, .empty {
     color: var(--muted);
+}
+
+.form .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.check input {
+    min-height: 0;
+}
+
+button.danger {
+    border-color: light-dark(#b3261e, #f2958e);
+    background: transparent;
+    color: light-dark(#b3261e, #f2958e);
+}
+
+.number {
+    padding-right: 24px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }

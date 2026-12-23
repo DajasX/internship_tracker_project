@@ -3,6 +3,7 @@ package com.tracker.service;
 import com.tracker.model.Application;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.DecimalFormatSymbols;
@@ -34,7 +35,12 @@ public class CsvExporter {
 
     /** Writes the file, replacing it if it already exists. */
     public void export(List<Application> applications, Path file) throws IOException {
-        Files.writeString(file, BOM + toCsv(applications));
+        Files.write(file, toBytes(applications));
+    }
+
+    /** Contents of the file, for sending it to a browser. */
+    public byte[] toBytes(List<Application> applications) {
+        return (BOM + toCsv(applications)).getBytes(StandardCharsets.UTF_8);
     }
 
     String toCsv(List<Application> applications) {

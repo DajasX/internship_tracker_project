@@ -78,8 +78,8 @@ Then open http://localhost:8080. To stop it, press Ctrl+C in the terminal.
 It uses the same `tracker.db`; a different file can be passed after `--web`.
 
 In the browser you can search and filter applications, add and edit them,
-change the status and see its history. Statistics, interviews, export and
-deleting are only in the console menu for now.
+change the status, plan interviews, see statistics, export to CSV and delete
+applications.
 
 The web interface has no login, so it only accepts connections from
 the same computer.
@@ -121,6 +121,9 @@ src/main/java/com/tracker/
     ├── WebApplication.java           Spring Boot setup
     ├── ApplicationController.java    pages with applications
     ├── ApplicationForm.java          what the user typed in the form
+    ├── InterviewController.java      page with upcoming interviews
+    ├── InterviewForm.java            what the user typed in the interview form
+    ├── StatisticsController.java     page with statistics
     └── LocalRequestsFilter.java      rejects requests from other websites
 
 src/main/resources/
@@ -143,10 +146,10 @@ from existing data without changing how it is stored.
 - [x] Monthly statistics
 - [x] Interview records and upcoming events
 - [x] Export to CSV
-- [ ] Web interface (Spring Boot)
+- [x] Web interface (Spring Boot)
   - [x] List of applications with search and filter
   - [x] Adding, editing and changing status
-  - [ ] Statistics, interviews, export and deleting
+  - [x] Statistics, interviews, export and deleting
 - [ ] Your own tech stack and a "requirements" field for each application
 - [ ] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
 - [ ] Statistics on the most frequently missing skills

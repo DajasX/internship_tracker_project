@@ -1,7 +1,10 @@
 package com.tracker.web;
 
 import com.tracker.model.Application;
+import com.tracker.model.Interview;
+import com.tracker.model.InterviewType;
 import com.tracker.model.Status;
+import com.tracker.service.InterviewService;
 import com.tracker.service.TrackerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -20,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +36,8 @@ class ApplicationControllerTest {
     private MockMvc mvc;
     @Autowired
     private TrackerService tracker;
+    @Autowired
+    private InterviewService interviews;
 
     @BeforeEach
     void clearDatabase() {
@@ -82,7 +89,7 @@ class ApplicationControllerTest {
         mvc.perform(get("/")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("&lt;script&gt;")))
                 .andExpect(content().string(not(containsString("<script>"))))
-                .andExpect(content().string(not(containsString("javascript:"))));
+                .andExpect(content().string(not(containsString("href=\"javascript:"))));
     }
 
     @Test
@@ -154,7 +161,7 @@ class ApplicationControllerTest {
     @Test
     void missingApplicationIsNotFound() throws Exception {
         mvc.perform(get("/applications/999")).andExpect(status().isNotFound())
-                .andExpect(content().string(containsString("All applications")));
+                .andExpect(content().string(containsString("This page can't be shown")));
         mvc.perform(post("/applications/999/status").param("status", "OFFER")).andExpect(status().isNotFound());
     }
 
@@ -168,5 +175,98 @@ class ApplicationControllerTest {
         mvc.perform(post("/applications").header("Sec-Fetch-Site", "same-origin")
                 .param("company", "Google").param("position", "SWE")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/").header("Sec-Fetch-Site", "cross-site")).andExpect(status().isOk());
+    }
+
+    @Test
+    void addsInterviewAndChangesStatus() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+
+        mvc.perform(post("/applications/" + id + "/interviews").param("scheduledAt", "2100-01-15T14:30")
+                .param("type", "TECHNICAL").param("link", "https://example.com/call").param("notes", "")
+                .param("changeStatus", "true")).andExpect(redirectedUrl("/applications/" + id + "?saved"));
+
+        Interview i = interviews.forApplication(id).get(0);
+        assertEquals(LocalDateTime.of(2100, 1, 15, 14, 30), i.scheduledAt());
+        assertEquals(InterviewType.TECHNICAL, i.type());
+        assertEquals(Status.INTERVIEW, tracker.get(id).getStatus());
+        for (String page : new String[]{"/interviews", "/applications/" + id}) {
+            mvc.perform(get(page)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("15.01.2100 14:30")))
+                    .andExpect(content().string(containsString("href=\"https://example.com/call\"")));
+        }
+    }
+
+    @Test
+    void interviewDoesNotReopenClosedApplication() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+        tracker.changeStatus(id, Status.REJECTED, null);
+
+        mvc.perform(post("/applications/" + id + "/interviews").param("scheduledAt", "2026-01-15T14:30")
+                .param("type", "HR").param("changeStatus", "true")).andExpect(status().is3xxRedirection());
+
+        assertEquals(Status.REJECTED, tracker.get(id).getStatus());
+    }
+
+    @Test
+    void invalidInterviewShowsErrorAndKeepsInput() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+
+        mvc.perform(post("/applications/" + id + "/interviews").param("scheduledAt", "").param("type", "HR")
+                .param("notes", "Bring laptop"))
+                .andExpect(content().string(containsString("Date and time are required")))
+                .andExpect(content().string(containsString("Bring laptop")));
+
+        assertTrue(interviews.forApplication(id).isEmpty());
+    }
+
+    @Test
+    void deletesOnlyInterviewsOfThisApplication() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+        long other = tracker.add("Yandex", "SWE", null, null, null).getId();
+        long interview = interviews.add(id, LocalDateTime.now(), InterviewType.HR, null, null).id();
+
+        mvc.perform(post("/applications/" + other + "/interviews/" + interview + "/delete"))
+                .andExpect(status().isNotFound());
+        assertEquals(1, interviews.forApplication(id).size());
+
+        mvc.perform(post("/applications/" + id + "/interviews/" + interview + "/delete"))
+                .andExpect(status().is3xxRedirection());
+        assertTrue(interviews.forApplication(id).isEmpty());
+    }
+
+    @Test
+    void deletesApplication() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+
+        mvc.perform(get("/applications/" + id + "/delete")).andExpect(status().isMethodNotAllowed());
+        assertEquals(1, tracker.all().size(), "opening a link must not delete anything");
+
+        mvc.perform(post("/applications/" + id + "/delete")).andExpect(redirectedUrl("/"));
+        assertTrue(tracker.all().isEmpty());
+        mvc.perform(post("/applications/" + id + "/delete")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void exportsCsv() throws Exception {
+        tracker.add("Zürich", "SWE", null, null, null);
+
+        mvc.perform(get("/applications.csv")).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("applications.csv")))
+                .andExpect(content().string(containsString("Zürich")));
+    }
+
+    @Test
+    void showsStatistics() throws Exception {
+        mvc.perform(get("/statistics")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("No applications yet.")));
+
+        long id = tracker.add("Google", "SWE", null, null, LocalDate.of(2026, 11, 25)).getId();
+        mvc.perform(get("/statistics")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("no responses yet")));
+
+        tracker.changeStatus(id, Status.OFFER, null);
+        mvc.perform(get("/statistics")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("11.2026")))
+                .andExpect(content().string(containsString("100%")));
     }
 }

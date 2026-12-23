@@ -3,6 +3,7 @@
 <head th:replace="~{fragments :: head('Internship Tracker')}"></head>
 <body>
 <main>
+    <nav th:replace="~{fragments :: menu}"></nav>
     <div class="title">
         <h1>Internship Tracker</h1>
         <a class="button" th:href="@{/applications/new}">Add application</a>
@@ -45,14 +46,13 @@
                           th:text="${a.status.title()}"></span></td>
                 <td class="date" th:text="${a.appliedDate == null ? '' : #temporals.format(a.appliedDate, 'dd.MM.yyyy')}"></td>
                 <td th:text="${a.notes}"></td>
-                <!-- Only web addresses become links, anything else typed in the Link field doesn't -->
-                <td><a th:if="${a.url != null and (a.url.startsWith('https://') or a.url.startsWith('http://'))}"
-                       th:href="${a.url}" target="_blank" rel="noopener noreferrer">Posting</a></td>
+                <td><th:block th:replace="~{fragments :: webLink(${a.url}, 'Posting')}"></th:block></td>
             </tr>
             </tbody>
         </table>
     </div>
     <p class="count" th:unless="${applications.isEmpty()}">Applications: <span th:text="${applications.size()}"></span></p>
+    <p><a th:href="@{/applications.csv}">Export all to CSV</a></p>
 </main>
 </body>
 </html>
