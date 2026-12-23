@@ -65,9 +65,9 @@ class CsvExporterTest {
         Path file = dir.resolve("out.csv");
         Files.writeString(file, "old content that is much longer than the new one".repeat(20));
 
-        exporter.export(List.of(application("Zürich Яндекс", null)), file);
+        exporter.export(List.of(application("Zürich Łódź", null)), file);
 
-        assertEquals("\uFEFF" + HEADER + "1,Zürich Яндекс,SWE Intern,Test task,2026-11-25,,\r\n",
+        assertEquals("\uFEFF" + HEADER + "1,Zürich Łódź,SWE Intern,Test task,2026-11-25,,\r\n",
                 Files.readString(file));
     }
 }

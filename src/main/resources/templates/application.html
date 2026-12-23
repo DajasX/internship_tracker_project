@@ -3,9 +3,9 @@
 <head th:replace="~{fragments :: head(${app.company})}"></head>
 <body>
 <main>
-    <a class="back" th:href="@{/}">All applications</a>
+    <nav th:replace="~{fragments :: menu}"></nav>
     <h1 th:text="${app.company + ' — ' + app.position}"></h1>
-    <p class="message saved" role="status" th:if="${param.saved != null and error == null}">Saved.</p>
+    <p class="message saved" role="status" th:if="${param.saved != null and error == null and interviewError == null}">Saved.</p>
 
     <h2>Status: <span class="status" th:classappend="${app.status.name().toLowerCase()}"
                       th:text="${app.status.title()}"></span></h2>
@@ -28,6 +28,59 @@
         <button type="submit">Save details</button>
     </form>
 
+    <h2>Interviews</h2>
+    <div class="table" th:unless="${interviews.isEmpty()}">
+        <table>
+            <thead>
+            <tr>
+                <th>When</th>
+                <th>Type</th>
+                <th>Link</th>
+                <th>Note</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${interviews}">
+                <td class="date" th:text="${#temporals.format(i.scheduledAt, 'dd.MM.yyyy HH:mm')}"></td>
+                <td th:text="${i.type.title()}"></td>
+                <td><th:block th:replace="~{fragments :: webLink(${i.link}, 'Call')}"></th:block></td>
+                <td th:text="${i.notes}"></td>
+                <td>
+                    <form method="post" onsubmit="return confirm('Delete this interview?')"
+                          th:action="@{/applications/{id}/interviews/{i}/delete(id=${app.id}, i=${i.id})}">
+                        <button class="danger" type="submit">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <h3>Add interview</h3>
+    <form class="form" method="post" th:action="@{/applications/{id}/interviews(id=${app.id})}">
+        <p class="message failed" role="alert" th:if="${interviewError}" th:text="${interviewError}"></p>
+        <label>Date and time
+            <input type="datetime-local" name="scheduledAt" required th:value="${interviewForm.scheduledAt()}">
+        </label>
+        <label>Type
+            <select name="type">
+                <option th:each="t : ${interviewTypes}" th:value="${t.name()}" th:text="${t.title()}"
+                        th:selected="${t == interviewForm.type()}"></option>
+            </select>
+        </label>
+        <label>Link to the call (optional)
+            <input name="link" th:value="${interviewForm.link()}">
+        </label>
+        <label>Note (optional)
+            <input name="notes" th:value="${interviewForm.notes()}">
+        </label>
+        <label class="check" th:unless="${app.status.isFinal() or app.status.name() == 'INTERVIEW'}">
+            <input type="checkbox" name="changeStatus" value="true" checked>
+            Change status to Interview
+        </label>
+        <button type="submit">Add interview</button>
+    </form>
+
     <h2>Status history</h2>
     <div class="table">
         <table>
@@ -47,6 +100,13 @@
             </tbody>
         </table>
     </div>
+
+    <h2>Delete application</h2>
+    <p>Its interviews and status history will be deleted too. This can't be undone.</p>
+    <form method="post" th:action="@{/applications/{id}/delete(id=${app.id})}"
+          onsubmit="return confirm('Delete this application?')">
+        <button class="danger" type="submit">Delete application</button>
+    </form>
 </main>
 </body>
 </html>

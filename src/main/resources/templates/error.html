@@ -3,9 +3,9 @@
 <head th:replace="~{fragments :: head('Page not available')}"></head>
 <body>
 <main>
+    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>This page can't be shown</h1>
     <p>The address may be wrong, or the application was deleted.</p>
-    <a th:href="@{/}">All applications</a>
 </main>
 </body>
 </html>

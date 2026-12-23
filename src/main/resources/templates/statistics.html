@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Statistics')}"></head>
+<body>
+<main>
+    <nav th:replace="~{fragments :: menu}"></nav>
+    <h1>Statistics</h1>
+    <p class="empty" th:if="${stats.total == 0}">No applications yet.</p>
+    <th:block th:unless="${stats.total == 0}">
+        <p>Average response time:
+            <strong th:if="${stats.averageResponseDays.isPresent()}"
+                    th:text="${#numbers.formatDecimal(stats.averageResponseDays.getAsDouble(), 1, 1) + ' days'}"></strong>
+            <span th:unless="${stats.averageResponseDays.isPresent()}">no responses yet</span>
+        </p>
+
+        <h2>Conversion funnel</h2>
+        <div class="table">
+            <table>
+                <thead>
+                <tr>
+                    <th>Stage</th>
+                    <th class="number">Applications</th>
+                    <th class="number">Of sent</th>
+                    <th class="number">Of previous stage</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>Sent</td>
+                    <td class="number" th:text="${stats.sent}"></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr th:replace="~{:: stage('Moved forward', ${stats.movedForward}, ${stats.sent})}"></tr>
+                <tr th:replace="~{:: stage('Interview', ${stats.reachedInterview}, ${stats.movedForward})}"></tr>
+                <tr th:replace="~{:: stage('Offer', ${stats.offers}, ${stats.reachedInterview})}"></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>Rejections: <span th:text="${stats.rejections}"></span>
+            (<span th:text="${#numbers.formatDecimal(stats.percent(stats.rejections), 1, 0) + '%'}"></span> of sent)</p>
+
+        <th:block th:unless="${stats.byMonth.isEmpty()}">
+            <h2>By month sent</h2>
+            <div class="table">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th class="number">Sent</th>
+                        <th class="number">Interviews</th>
+                        <th class="number">Offers</th>
+                        <th class="number">Rejections</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="m : ${stats.byMonth}">
+                        <td th:text="${#temporals.format(m.key, 'MM.yyyy')}"></td>
+                        <td class="number" th:text="${m.value.sent}"></td>
+                        <td class="number" th:text="${m.value.interviews}"></td>
+                        <td class="number" th:text="${m.value.offers}"></td>
+                        <td class="number" th:text="${m.value.rejections}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+
+        <h2>Current statuses</h2>
+        <div class="table">
+            <table>
+                <tbody>
+                <tr th:each="s : ${stats.byCurrentStatus}">
+                    <td th:text="${s.key.title()}"></td>
+                    <td class="number" th:text="${s.value}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</main>
+
+<!-- One row of the funnel -->
+<table th:remove="all">
+    <tr th:fragment="stage(title, count, previous)">
+        <td th:text="${title}"></td>
+        <td class="number" th:text="${count}"></td>
+        <td class="number" th:text="${#numbers.formatDecimal(stats.percent(count), 1, 0) + '%'}"></td>
+        <td class="number" th:text="${#numbers.formatDecimal(stats.percent(count, previous), 1, 0) + '%'}"></td>
+    </tr>
+</table>
+</body>
+</html>
