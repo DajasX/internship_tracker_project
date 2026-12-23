@@ -1,8 +1,27 @@
 # Internship Tracker
 
-A console app for keeping track of internship applications: where you applied,
-what stage each application is at, and how your search is going overall.
-Applications can also be viewed and edited in a browser.
+[![Tests](https://github.com/DajasX/internship_tracker_project/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DajasX/internship_tracker_project/actions/workflows/tests.yml)
+
+An app for keeping track of internship applications: where you applied,
+what stage each application is at, how well your skills match, and how your
+search is going overall. It works in a browser and in the console.
+
+![List of applications with statuses and skill match](docs/applications.jpg)
+
+<details>
+<summary>More screenshots</summary>
+
+Skill match for one application:
+
+![Skill match: 50%, missing REST and Docker](docs/skill-match.jpg)
+
+Statistics:
+
+![Conversion funnel, results by month and missing skills](docs/statistics.jpg)
+
+The companies in the screenshots are made up.
+
+</details>
 
 ## Features
 
@@ -96,6 +115,7 @@ mvn test
 
 Tests use an in-memory SQLite database (`:memory:`), so they never touch
 your `tracker.db`. `mvn package` also runs them before building the jar.
+GitHub Actions runs them for every pull request and every push to `main`.
 
 ## Project structure
 
