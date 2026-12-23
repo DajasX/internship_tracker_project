@@ -2,6 +2,7 @@
 
 A console app for keeping track of internship applications: where you applied,
 what stage each application is at, and how your search is going overall.
+The list of applications can also be opened in a browser.
 
 ## Features
 
@@ -36,7 +37,8 @@ what stage each application is at, and how your search is going overall.
 - Java 21
 - Maven
 - SQLite (via [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc)) — plain JDBC, no ORM
-- JUnit 5
+- Spring Boot (Spring MVC, Thymeleaf) for the web interface
+- JUnit
 
 ## Getting started
 
@@ -65,6 +67,19 @@ database file, pass its path as an argument:
 ```bash
 java -jar target/internship-tracker.jar path/to/my.db
 ```
+
+### Web interface
+
+```bash
+java -jar target/internship-tracker.jar --web
+```
+
+Then open http://localhost:8080. To stop it, press Ctrl+C in the terminal.
+It uses the same `tracker.db`; a different file can be passed after `--web`.
+
+For now the web interface shows the list of applications with a company search
+and a status filter. It has no login, so it only accepts connections from
+the same computer.
 
 ### Tests
 
@@ -97,8 +112,16 @@ src/main/java/com/tracker/
 │   ├── InterviewService.java         interviews and upcoming events
 │   ├── StatisticsService.java        statistics
 │   └── CsvExporter.java              export to CSV
-└── ui/
-    └── ConsoleMenu.java              console menu
+├── ui/
+│   └── ConsoleMenu.java              console menu
+└── web/
+    ├── WebApplication.java           Spring Boot setup
+    └── ApplicationController.java    pages with applications
+
+src/main/resources/
+├── application.properties            web interface settings
+├── templates/                        HTML pages
+└── static/                           styles
 ```
 
 Every status change is saved to a separate `status_history` table, so new
@@ -116,6 +139,9 @@ from existing data without changing how it is stored.
 - [x] Interview records and upcoming events
 - [x] Export to CSV
 - [ ] Web interface (Spring Boot)
+  - [x] List of applications with search and filter
+  - [ ] Adding, editing and changing status
+  - [ ] Statistics, interviews and export
 - [ ] Your own tech stack and a "requirements" field for each application
 - [ ] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
 - [ ] Statistics on the most frequently missing skills

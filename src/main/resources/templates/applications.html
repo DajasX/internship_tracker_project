@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Internship Tracker</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<main>
+    <h1>Internship Tracker</h1>
+
+    <form class="filters" method="get" th:action="@{/}">
+        <label>Company
+            <input type="search" name="company" th:value="${company}">
+        </label>
+        <label>Status
+            <select name="status">
+                <option value="">Any</option>
+                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}"
+                        th:selected="${s == status}"></option>
+            </select>
+        </label>
+        <button type="submit">Show</button>
+        <a th:href="@{/}" th:if="${status != null or !#strings.isEmpty(company)}">Reset</a>
+    </form>
+
+    <p class="empty" th:if="${applications.isEmpty()}">No applications found.</p>
+
+    <div class="table" th:unless="${applications.isEmpty()}">
+        <table>
+            <thead>
+            <tr>
+                <th>Company</th>
+                <th>Position</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Note</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${applications}">
+                <!-- Only web addresses become links, anything else typed in the Link field doesn't -->
+                <td th:with="link=${a.url != null and (a.url.startsWith('https://') or a.url.startsWith('http://'))}">
+                    <a th:if="${link}" th:href="${a.url}" th:text="${a.company}"
+                       target="_blank" rel="noopener noreferrer"></a>
+                    <span th:unless="${link}" th:text="${a.company}"></span>
+                </td>
+                <td th:text="${a.position}"></td>
+                <td><span class="status" th:classappend="${a.status.name().toLowerCase()}"
+                          th:text="${a.status.title()}"></span></td>
+                <td class="date" th:text="${a.appliedDate == null ? '' : #temporals.format(a.appliedDate, 'dd.MM.yyyy')}"></td>
+                <td th:text="${a.notes}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="count" th:unless="${applications.isEmpty()}">Applications: <span th:text="${applications.size()}"></span></p>
+</main>
+</body>
+</html>
