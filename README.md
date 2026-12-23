@@ -20,6 +20,7 @@ Applications can also be viewed and edited in a browser.
 - Skill match: enter your skills and the skills each posting requires, and see
   how well they match and what is missing; JS and JavaScript or Postgres and
   PostgreSQL count as the same skill
+- Missing skills: which skills you lack are required most often
 - Export all applications to a CSV file for Excel, Numbers or Google Sheets
 - Delete an application
 
@@ -160,5 +161,5 @@ from existing data without changing how it is stored.
   - [x] Statistics, interviews, export and deleting
 - [x] Your own tech stack and a "requirements" field for each application
 - [x] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
-- [ ] Statistics on the most frequently missing skills
+- [x] Statistics on the most frequently missing skills
 - [ ] Optional: AI-based match assessment using a language model

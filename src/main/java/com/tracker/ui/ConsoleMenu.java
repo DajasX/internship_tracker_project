@@ -214,6 +214,15 @@ public class ConsoleMenu {
             s.byMonth().forEach((month, m) -> System.out.printf("  %-9s %6d %11d %7d %11d%n",
                     month.format(MONTH), m.sent(), m.interviews(), m.offers(), m.rejections()));
         }
+        printMissingSkills();
+    }
+
+    private void printMissingSkills() {
+        List<SkillService.MissingSkill> missing = skills.missingSkills();
+        if (!missing.isEmpty()) {
+            System.out.println("Missing skills (applications that require them):");
+            missing.forEach(s -> System.out.printf("  %-20s %d%n", s.name(), s.applications()));
+        }
     }
 
     private void printStage(String title, int count, int previous, StatisticsService.Stats s) {

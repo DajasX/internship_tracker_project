@@ -6,6 +6,7 @@ import com.tracker.repository.SkillRepository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +70,28 @@ public class SkillService {
             }
         }
         return result;
+    }
+
+    /**
+     * Skills the user doesn't have, with the number of applications that require each one,
+     * most frequent first. Different names of a skill are counted together under the first one found.
+     */
+    public List<MissingSkill> missingSkills() {
+        Map<String, MissingSkill> byKey = new LinkedHashMap<>();
+        for (Match match : matches(applications.findAll()).values()) {
+            for (String skill : match.missing()) {
+                byKey.merge(SkillNames.key(skill), new MissingSkill(skill, 1),
+                        (old, added) -> new MissingSkill(old.name(), old.applications() + 1));
+            }
+        }
+        return byKey.values().stream()
+                .sorted(Comparator.comparingInt(MissingSkill::applications).reversed()
+                        .thenComparing(MissingSkill::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** @param applications how many applications require this skill */
+    public record MissingSkill(String name, int applications) {
     }
 
     /** Required skills the user has and the ones they don't have yet. */
