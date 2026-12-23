@@ -1,0 +1,119 @@
+:root {
+    color-scheme: light dark;
+    --text: light-dark(#1d2430, #e6e9ef);
+    --muted: light-dark(#5b6472, #a0a8b5);
+    --line: light-dark(#d9dde4, #363c47);
+    --page: light-dark(#ffffff, #16191f);
+    --accent: light-dark(#1f5fbf, #8ab4f8);
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 32px 16px;
+}
+
+h1 {
+    margin: 0 0 24px;
+    font-size: 28px;
+}
+
+a {
+    color: var(--accent);
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.filters label {
+    display: grid;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.filters a {
+    padding: 7px 0;
+}
+
+input, select, button {
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--page);
+    color: var(--text);
+    font: inherit;
+}
+
+button {
+    padding: 0 16px;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--page);
+    cursor: pointer;
+}
+
+.table {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.date, .status {
+    white-space: nowrap;
+}
+
+.date {
+    font-variant-numeric: tabular-nums;
+}
+
+.status {
+    color: var(--muted);
+}
+
+.status.test_task, .status.interview {
+    color: light-dark(#8a5300, #f0b75e);
+}
+
+.status.offer {
+    color: light-dark(#1b7037, #74cf8f);
+    font-weight: 600;
+}
+
+.status.rejected {
+    color: light-dark(#b3261e, #f2958e);
+}
+
+.count, .empty {
+    color: var(--muted);
+}

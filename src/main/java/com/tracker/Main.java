@@ -9,13 +9,27 @@ import com.tracker.service.InterviewService;
 import com.tracker.service.StatisticsService;
 import com.tracker.service.TrackerService;
 import com.tracker.ui.ConsoleMenu;
+import com.tracker.web.WebApplication;
 
 import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
+/** Starts the console menu, or the web interface if there is a {@code --web} argument. */
 public class Main {
     public static void main(String[] args) throws Exception {
-        String dbPath = args.length > 0 ? args[0] : "tracker.db";
+        List<String> arguments = new ArrayList<>(List.of(args));
+        boolean web = arguments.remove("--web");
+        String dbPath = arguments.isEmpty() ? "tracker.db" : arguments.get(0);
+        if (web) {
+            WebApplication.start(dbPath);
+        } else {
+            startConsole(dbPath);
+        }
+    }
+
+    private static void startConsole(String dbPath) throws Exception {
         try (Connection connection = new Database(dbPath).connect()) {
             ApplicationRepository repository = new SqliteApplicationRepository(connection);
             TrackerService tracker = new TrackerService(repository);
