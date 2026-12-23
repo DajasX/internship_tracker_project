@@ -301,4 +301,16 @@ class ApplicationControllerTest {
 
         assertNull(tracker.get(id).getRequirements());
     }
+
+    @Test
+    void statisticsShowMissingSkills() throws Exception {
+        skills.setRequirements(tracker.add("Google", "SWE", null, null, null).getId(), "Java, Docker");
+        mvc.perform(get("/statistics")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Nothing to show.")));
+
+        skills.setMySkills("Java");
+        mvc.perform(get("/statistics")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<td>Docker</td>")))
+                .andExpect(content().string(not(containsString("<td>Java</td>"))));
+    }
 }

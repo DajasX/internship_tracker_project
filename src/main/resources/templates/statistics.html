@@ -66,6 +66,26 @@
             </div>
         </th:block>
 
+        <h2>Missing skills</h2>
+        <p th:if="${missingSkills.isEmpty()}">Nothing to show. Add <a th:href="@{/skills}">your skills</a>
+            and required skills in your applications to see what to learn first.</p>
+        <div class="table" th:unless="${missingSkills.isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Skill</th>
+                    <th class="number">Applications that require it</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${missingSkills}">
+                    <td th:text="${s.name}"></td>
+                    <td class="number" th:text="${s.applications}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
         <h2>Current statuses</h2>
         <div class="table">
             <table>

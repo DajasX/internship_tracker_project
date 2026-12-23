@@ -144,4 +144,23 @@ class SkillServiceTest {
             assertEquals("Java", new SqliteApplicationRepository(old).findAll().get(0).getRequirements());
         }
     }
+
+    @Test
+    void countsMissingSkillsMostFrequentFirst() {
+        skills.setMySkills("Java");
+        applicationWith("Java, Docker, K8s");
+        applicationWith("Spring, Kubernetes");
+        applicationWith("Java");
+        applicationWith("");
+
+        assertEquals(List.of(new SkillService.MissingSkill("K8s", 2), new SkillService.MissingSkill("Docker", 1),
+                new SkillService.MissingSkill("Spring", 1)), skills.missingSkills());
+    }
+
+    @Test
+    void noMissingSkillsUntilMySkillsAreEntered() {
+        applicationWith("Docker");
+
+        assertEquals(List.of(), skills.missingSkills());
+    }
 }
