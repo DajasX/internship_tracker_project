@@ -5,12 +5,16 @@ import com.tracker.model.Interview;
 import com.tracker.model.InterviewType;
 import com.tracker.model.Status;
 import com.tracker.model.StatusChange;
+import com.tracker.service.CsvExporter;
 import com.tracker.service.InterviewService;
 import com.tracker.service.StatisticsService;
 import com.tracker.service.TrackerService;
 
 import java.io.Console;
+import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -33,12 +37,15 @@ public class ConsoleMenu {
     private final TrackerService tracker;
     private final StatisticsService statistics;
     private final InterviewService interviews;
+    private final CsvExporter exporter;
     private final Scanner in;
 
-    public ConsoleMenu(TrackerService tracker, StatisticsService statistics, InterviewService interviews) {
+    public ConsoleMenu(TrackerService tracker, StatisticsService statistics, InterviewService interviews,
+                       CsvExporter exporter) {
         this.tracker = tracker;
         this.statistics = statistics;
         this.interviews = interviews;
+        this.exporter = exporter;
         Console console = System.console();
         Charset charset = console != null ? console.charset() : Charset.defaultCharset();
         this.in = new Scanner(System.in, charset);
@@ -60,6 +67,7 @@ public class ConsoleMenu {
             System.out.println("10. Add interview");
             System.out.println("11. Upcoming interviews");
             System.out.println("12. Delete interview");
+            System.out.println("13. Export to CSV");
             System.out.println("0. Exit");
             String choice = ask("Choice");
             if (choice == null) {
@@ -79,6 +87,7 @@ public class ConsoleMenu {
                     case "10" -> addInterview();
                     case "11" -> upcoming();
                     case "12" -> deleteInterview();
+                    case "13" -> exportCsv();
                     case "0" -> {
                         System.out.println("Bye!");
                         return;
@@ -241,6 +250,31 @@ public class ConsoleMenu {
         String confirm = ask("Really delete interview " + id + "? (y/n)");
         if ("y".equalsIgnoreCase(confirm)) {
             System.out.println(interviews.delete(id) ? "Deleted." : "Not found.");
+        }
+    }
+
+    private void exportCsv() {
+        List<Application> applications = tracker.all();
+        if (applications.isEmpty()) {
+            System.out.println("Nothing to export.");
+            return;
+        }
+        String name = ask("File name (Enter = applications.csv)");
+        if (name == null) {
+            return;
+        }
+        Path file = Path.of(name.isEmpty() ? "applications.csv" : name).toAbsolutePath();
+        if (Files.exists(file)
+                && !"y".equalsIgnoreCase(ask(file.getFileName() + " already exists. Replace it? (y/n)"))) {
+            System.out.println("Export cancelled.");
+            return;
+        }
+        try {
+            exporter.export(applications, file);
+            System.out.println("Exported applications: " + applications.size());
+            System.out.println("File: " + file);
+        } catch (IOException e) {
+            System.out.println("Error: can't write to " + file);
         }
     }
 
