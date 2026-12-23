@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -176,6 +178,48 @@ class StatisticsServiceTest {
 
         assertEquals(0, s.responses());
         assertEquals(1, s.rejections());
+    }
+
+    @Test
+    void groupsResultsByMonthSent() {
+        application(Status.APPLIED, Status.INTERVIEW, Status.OFFER);
+        application(Status.APPLIED, Status.INTERVIEW, Status.REJECTED);
+        Application november = application(Status.APPLIED);
+        november.setAppliedDate(LocalDate.of(2026, 11, 30));
+        repository.update(november);
+        Application lastYear = application(Status.APPLIED);
+        lastYear.setAppliedDate(LocalDate.of(2025, 11, 1));
+        repository.update(lastYear);
+
+        var byMonth = statistics.calculate().byMonth();
+
+        assertEquals(List.of(YearMonth.of(2025, 11), YearMonth.of(2026, 9), YearMonth.of(2026, 11)),
+                List.copyOf(byMonth.keySet()), "oldest first, same month of different years is separate");
+        assertEquals(new StatisticsService.MonthStats(2, 2, 1, 1), byMonth.get(YearMonth.of(2026, 9)));
+        assertEquals(new StatisticsService.MonthStats(1, 0, 0, 0), byMonth.get(YearMonth.of(2026, 11)));
+    }
+
+    @Test
+    void resultCountsInMonthSentNotMonthReceived() {
+        Application a = application(Status.APPLIED);
+        change(a, Status.APPLIED, Status.REJECTED, SENT.plusMonths(2));
+
+        var byMonth = statistics.calculate().byMonth();
+
+        assertEquals(1, byMonth.size());
+        assertEquals(1, byMonth.get(YearMonth.from(SENT)).rejections());
+    }
+
+    @Test
+    void wishlistCountsInMonthItWasSent() {
+        application(Status.APPLIED, Status.WISHLIST);
+        Application sentLater = application(Status.APPLIED, Status.WISHLIST);
+        change(sentLater, Status.WISHLIST, Status.APPLIED, SENT.plusMonths(1));
+
+        var byMonth = statistics.calculate().byMonth();
+
+        assertEquals(1, byMonth.size());
+        assertEquals(1, byMonth.get(YearMonth.of(2026, 10)).sent());
     }
 
     /** Saves an application sent on {@link #SENT} that gets a new status every day. */

@@ -19,6 +19,7 @@ import java.util.Scanner;
 public class ConsoleMenu {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MM.yyyy");
     /** Strict parser for user input: rejects dates like 31.02.2026 instead of adjusting them. */
     private static final DateTimeFormatter DATE_INPUT =
             DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
@@ -165,6 +166,12 @@ public class ConsoleMenu {
                     s.averageResponseDays().getAsDouble(), s.responses());
         } else {
             System.out.println("Average response time: no responses yet");
+        }
+        if (!s.byMonth().isEmpty()) {
+            System.out.println("By month sent:");
+            System.out.printf("  %-9s %6s %11s %7s %11s%n", "Month", "Sent", "Interviews", "Offers", "Rejections");
+            s.byMonth().forEach((month, m) -> System.out.printf("  %-9s %6d %11d %7d %11d%n",
+                    month.format(MONTH), m.sent(), m.interviews(), m.offers(), m.rejections()));
         }
     }
 

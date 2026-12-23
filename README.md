@@ -12,7 +12,8 @@ what stage each application is at, and how your search is going overall.
 - Edit company, position, link, note and application date
 - Full status history for every application (what changed and when)
 - Statistics: applications per status, rejections, conversion funnel
-  (sent → moved forward → interview → offer) and average response time
+  (sent → moved forward → interview → offer), average response time
+  and results by the month applications were sent
 - Delete an application
 
 ### Statuses
@@ -92,7 +93,7 @@ src/main/java/com/tracker/
 ```
 
 Every status change is saved to a separate `status_history` table, so new
-statistics (e.g. monthly numbers) can be calculated
+statistics (e.g. time spent at each stage) can be calculated
 from existing data without changing how it is stored.
 
 ## Roadmap
@@ -102,7 +103,7 @@ from existing data without changing how it is stored.
 - [x] Search by company name
 - [x] Unit tests (JUnit)
 - [x] Conversion funnel and average response time
-- [ ] Monthly statistics
+- [x] Monthly statistics
 - [ ] Interview records and upcoming events
 - [ ] Export to CSV
 - [ ] Web interface (Spring Boot)
