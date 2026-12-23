@@ -154,9 +154,23 @@ public class ConsoleMenu {
         System.out.println("Current by status:");
         s.byCurrentStatus().forEach((status, count) ->
                 System.out.printf("  %-20s %d%n", status.title(), count));
-        System.out.printf("Reached interview: %d (%.0f%%)%n", s.reachedInterview(), s.percent(s.reachedInterview()));
-        System.out.printf("Offers: %d (%.0f%%)%n", s.offers(), s.percent(s.offers()));
-        System.out.printf("Rejections: %d (%.0f%%)%n", s.rejections(), s.percent(s.rejections()));
+        System.out.println("Conversion funnel:");
+        System.out.printf("  %-20s %d%n", "Sent", s.sent());
+        printStage("Moved forward", s.movedForward(), s.sent(), s);
+        printStage("Interview", s.reachedInterview(), s.movedForward(), s);
+        printStage("Offer", s.offers(), s.reachedInterview(), s);
+        System.out.printf("Rejections: %d (%.0f%% of sent)%n", s.rejections(), s.percent(s.rejections()));
+        if (s.averageResponseDays().isPresent()) {
+            System.out.printf("Average response time: %.1f days (responses: %d)%n",
+                    s.averageResponseDays().getAsDouble(), s.responses());
+        } else {
+            System.out.println("Average response time: no responses yet");
+        }
+    }
+
+    private void printStage(String title, int count, int previous, StatisticsService.Stats s) {
+        System.out.printf("  %-20s %d  %.0f%% of sent, %.0f%% of previous stage%n", title, count,
+                s.percent(count), StatisticsService.Stats.percent(count, previous));
     }
 
     private void delete() {
