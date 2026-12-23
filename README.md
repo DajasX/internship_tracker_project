@@ -16,6 +16,7 @@ what stage each application is at, and how your search is going overall.
   and results by the month applications were sent
 - Interviews: date and time, type, link to the call and note;
   a list of upcoming interviews, earliest first
+- Export all applications to a CSV file for Excel, Numbers or Google Sheets
 - Delete an application
 
 ### Statuses
@@ -94,7 +95,8 @@ src/main/java/com/tracker/
 ├── service/
 │   ├── TrackerService.java           adding applications, changing statuses
 │   ├── InterviewService.java         interviews and upcoming events
-│   └── StatisticsService.java        statistics
+│   ├── StatisticsService.java        statistics
+│   └── CsvExporter.java              export to CSV
 └── ui/
     └── ConsoleMenu.java              console menu
 ```
@@ -112,7 +114,7 @@ from existing data without changing how it is stored.
 - [x] Conversion funnel and average response time
 - [x] Monthly statistics
 - [x] Interview records and upcoming events
-- [ ] Export to CSV
+- [x] Export to CSV
 - [ ] Web interface (Spring Boot)
 - [ ] Your own tech stack and a "requirements" field for each application
 - [ ] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)

@@ -4,6 +4,9 @@ target/
 # Personal database with applications
 *.db
 
+# Exported applications
+*.csv
+
 # IDE
 .vscode/
 .idea/
