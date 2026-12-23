@@ -6,6 +6,7 @@ import com.tracker.model.InterviewType;
 import com.tracker.model.Status;
 import com.tracker.service.CsvExporter;
 import com.tracker.service.InterviewService;
+import com.tracker.service.SkillService;
 import com.tracker.service.TrackerService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,11 +28,14 @@ import java.util.NoSuchElementException;
 public class ApplicationController {
     private final TrackerService tracker;
     private final InterviewService interviews;
+    private final SkillService skills;
     private final CsvExporter exporter;
 
-    public ApplicationController(TrackerService tracker, InterviewService interviews, CsvExporter exporter) {
+    public ApplicationController(TrackerService tracker, InterviewService interviews, SkillService skills,
+                                 CsvExporter exporter) {
         this.tracker = tracker;
         this.interviews = interviews;
+        this.skills = skills;
         this.exporter = exporter;
     }
 
@@ -49,6 +53,7 @@ public class ApplicationController {
             applications = applications.stream().filter(a -> a.getStatus() == status).toList();
         }
         model.addAttribute("applications", applications);
+        model.addAttribute("matches", skills.matches(applications));
         model.addAttribute("statuses", Status.values());
         model.addAttribute("company", company);
         model.addAttribute("status", status);
@@ -70,6 +75,7 @@ public class ApplicationController {
     public String add(ApplicationForm form, Model model) {
         try {
             Application a = tracker.add(form.company(), form.position(), form.url(), form.notes(), form.date());
+            skills.setRequirements(a.getId(), form.requirements());
             return "redirect:/applications/" + a.getId() + "?saved";
         } catch (IllegalArgumentException e) {
             model.addAttribute("form", form);
@@ -89,6 +95,7 @@ public class ApplicationController {
         Application a = tracker.get(id);
         try {
             tracker.updateDetails(id, form.company(), form.position(), form.url(), form.notes(), form.date());
+            skills.setRequirements(id, form.requirements());
             return "redirect:/applications/" + id + "?saved";
         } catch (IllegalArgumentException e) {
             model.addAttribute("form", form);
@@ -155,6 +162,7 @@ public class ApplicationController {
         if (!model.containsAttribute("interviewForm")) {
             model.addAttribute("interviewForm", InterviewForm.empty());
         }
+        model.addAttribute("match", skills.matches(List.of(a)).get(a.getId())); // null if nothing to compare
         model.addAttribute("interviews", interviews.forApplication(a.getId()));
         model.addAttribute("interviewTypes", InterviewType.values());
         model.addAttribute("statuses", Status.values());

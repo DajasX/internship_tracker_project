@@ -7,6 +7,7 @@ import com.tracker.model.Status;
 import com.tracker.model.StatusChange;
 import com.tracker.service.CsvExporter;
 import com.tracker.service.InterviewService;
+import com.tracker.service.SkillService;
 import com.tracker.service.StatisticsService;
 import com.tracker.service.TrackerService;
 
@@ -20,7 +21,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 /** Text menu in the console. */
@@ -37,14 +40,16 @@ public class ConsoleMenu {
     private final TrackerService tracker;
     private final StatisticsService statistics;
     private final InterviewService interviews;
+    private final SkillService skills;
     private final CsvExporter exporter;
     private final Scanner in;
 
     public ConsoleMenu(TrackerService tracker, StatisticsService statistics, InterviewService interviews,
-                       CsvExporter exporter) {
+                       SkillService skills, CsvExporter exporter) {
         this.tracker = tracker;
         this.statistics = statistics;
         this.interviews = interviews;
+        this.skills = skills;
         this.exporter = exporter;
         Console console = System.console();
         Charset charset = console != null ? console.charset() : Charset.defaultCharset();
@@ -68,6 +73,8 @@ public class ConsoleMenu {
             System.out.println("11. Upcoming interviews");
             System.out.println("12. Delete interview");
             System.out.println("13. Export to CSV");
+            System.out.println("14. My skills");
+            System.out.println("15. Skill match");
             System.out.println("0. Exit");
             String choice = ask("Choice");
             if (choice == null) {
@@ -88,6 +95,8 @@ public class ConsoleMenu {
                     case "11" -> upcoming();
                     case "12" -> deleteInterview();
                     case "13" -> exportCsv();
+                    case "14" -> editSkills();
+                    case "15" -> skillMatch();
                     case "0" -> {
                         System.out.println("Bye!");
                         return;
@@ -105,8 +114,10 @@ public class ConsoleMenu {
         String position = ask("Position");
         String url = ask("Link (optional)");
         String notes = ask("Note (optional)");
+        String requirements = ask("Required skills, separated by commas (optional)");
         LocalDate appliedDate = parseDate(ask("Application date dd.mm.yyyy (Enter = today)"));
         Application a = tracker.add(company, position, url, notes, appliedDate);
+        skills.setRequirements(a.getId(), requirements);
         System.out.println("Added, id = " + a.getId());
     }
 
@@ -128,9 +139,11 @@ public class ConsoleMenu {
         String position = askChange("Position", a.getPosition(), false);
         String url = askChange("Link", a.getUrl(), true);
         String notes = askChange("Note", a.getNotes(), true);
+        String requirements = askChange("Required skills", a.getRequirements(), true);
         String current = a.getAppliedDate() == null ? "" : a.getAppliedDate().format(DATE);
         LocalDate appliedDate = parseDate(ask("Application date dd.mm.yyyy [" + current + "]"));
         tracker.updateDetails(id, company, position, url, notes, appliedDate);
+        skills.setRequirements(id, requirements);
         System.out.println("Application updated.");
     }
 
@@ -276,6 +289,38 @@ public class ConsoleMenu {
         } catch (IOException e) {
             System.out.println("Error: can't write to " + file);
         }
+    }
+
+    private void editSkills() {
+        System.out.println("Press Enter to keep the current list, type - to clear it.");
+        String input = askChange("My skills, separated by commas", String.join(", ", skills.mySkills()), true);
+        if (input != null) {
+            skills.setMySkills(input);
+            System.out.println("Skills saved: " + skills.mySkills().size());
+        }
+    }
+
+    /** Applications with requirements, best match first. */
+    private void skillMatch() {
+        if (skills.mySkills().isEmpty()) {
+            System.out.println("First add your skills (option 14).");
+            return;
+        }
+        List<Application> applications = tracker.all();
+        Map<Long, SkillService.Match> matches = skills.matches(applications);
+        if (matches.isEmpty()) {
+            System.out.println("No applications with required skills. Add them in Edit application (option 6).");
+            return;
+        }
+        applications.stream()
+                .filter(a -> matches.containsKey(a.getId()))
+                .sorted(Comparator.comparingInt((Application a) -> matches.get(a.getId()).percent()).reversed())
+                .forEach(a -> {
+                    SkillService.Match m = matches.get(a.getId());
+                    System.out.printf("  [%d] %s — %s: %d%% (%d of %d)%s%n", a.getId(), a.getCompany(),
+                            a.getPosition(), m.percent(), m.have().size(), m.total(),
+                            m.missing().isEmpty() ? "" : ", missing: " + String.join(", ", m.missing()));
+                });
     }
 
     private void printInterview(Interview i, String application) {

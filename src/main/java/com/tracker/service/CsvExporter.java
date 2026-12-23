@@ -45,10 +45,11 @@ public class CsvExporter {
 
     String toCsv(List<Application> applications) {
         StringBuilder csv = new StringBuilder();
-        csv.append(row("id", "Company", "Position", "Status", "Application date", "Link", "Note"));
+        csv.append(row("id", "Company", "Position", "Status", "Application date", "Link", "Note",
+                "Requirements"));
         for (Application a : applications) {
             csv.append(row(a.getId(), a.getCompany(), a.getPosition(), a.getStatus().title(),
-                    a.getAppliedDate(), a.getUrl(), a.getNotes()));
+                    a.getAppliedDate(), a.getUrl(), a.getNotes(), a.getRequirements()));
         }
         return csv.toString();
     }

@@ -2,6 +2,7 @@ package com.tracker.repository;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -34,7 +35,8 @@ public class Database {
                         applied_date TEXT,
                         notes        TEXT,
                         created_at   TEXT NOT NULL,
-                        updated_at   TEXT NOT NULL
+                        updated_at   TEXT NOT NULL,
+                        requirements TEXT
                     )""");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS status_history (
@@ -54,8 +56,23 @@ public class Database {
                         link           TEXT,
                         notes          TEXT
                     )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS skills (
+                        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name TEXT NOT NULL
+                    )""");
+            // Databases created by older versions don't have this column yet
+            if (!hasColumn(connection, "applications", "requirements")) {
+                st.execute("ALTER TABLE applications ADD COLUMN requirements TEXT");
+            }
             st.execute("CREATE INDEX IF NOT EXISTS idx_interviews_app ON interviews(application_id)");
             st.execute("CREATE INDEX IF NOT EXISTS idx_history_app ON status_history(application_id)");
+        }
+    }
+
+    private static boolean hasColumn(Connection connection, String table, String column) throws SQLException {
+        try (ResultSet rs = connection.getMetaData().getColumns(null, null, table, column)) {
+            return rs.next();
         }
     }
 }

@@ -9,14 +9,15 @@ import java.time.format.DateTimeParseException;
  * What the user typed in the application form. The date stays text here, so that
  * a wrong one can be shown back to the user together with an error message.
  */
-public record ApplicationForm(String company, String position, String url, String notes, String appliedDate) {
+public record ApplicationForm(String company, String position, String url, String notes, String requirements,
+                              String appliedDate) {
 
     static ApplicationForm empty() {
-        return new ApplicationForm("", "", "", "", LocalDate.now().toString());
+        return new ApplicationForm("", "", "", "", "", LocalDate.now().toString());
     }
 
     static ApplicationForm of(Application a) {
-        return new ApplicationForm(a.getCompany(), a.getPosition(), a.getUrl(), a.getNotes(),
+        return new ApplicationForm(a.getCompany(), a.getPosition(), a.getUrl(), a.getNotes(), a.getRequirements(),
                 a.getAppliedDate() == null ? "" : a.getAppliedDate().toString());
     }
 

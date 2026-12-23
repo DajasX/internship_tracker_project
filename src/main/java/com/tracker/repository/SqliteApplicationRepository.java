@@ -27,8 +27,9 @@ public class SqliteApplicationRepository implements ApplicationRepository {
     @Override
     public Application save(Application a) {
         String sql = """
-                INSERT INTO applications (company, position, url, status, applied_date, notes, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""";
+                INSERT INTO applications (company, position, url, status, applied_date, notes, created_at, updated_at,
+                                          requirements)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""";
         try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, a.getCompany());
             ps.setString(2, a.getPosition());
@@ -38,6 +39,7 @@ public class SqliteApplicationRepository implements ApplicationRepository {
             ps.setString(6, a.getNotes());
             ps.setString(7, a.getCreatedAt().toString());
             ps.setString(8, a.getUpdatedAt().toString());
+            ps.setString(9, a.getRequirements());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -54,7 +56,8 @@ public class SqliteApplicationRepository implements ApplicationRepository {
     public void update(Application a) {
         String sql = """
                 UPDATE applications
-                SET company = ?, position = ?, url = ?, status = ?, applied_date = ?, notes = ?, updated_at = ?
+                SET company = ?, position = ?, url = ?, status = ?, applied_date = ?, notes = ?, updated_at = ?,
+                    requirements = ?
                 WHERE id = ?""";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, a.getCompany());
@@ -64,7 +67,8 @@ public class SqliteApplicationRepository implements ApplicationRepository {
             ps.setString(5, a.getAppliedDate() == null ? null : a.getAppliedDate().toString());
             ps.setString(6, a.getNotes());
             ps.setString(7, a.getUpdatedAt().toString());
-            ps.setLong(8, a.getId());
+            ps.setString(8, a.getRequirements());
+            ps.setLong(9, a.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RepositoryException("Failed to update application", e);
@@ -186,6 +190,7 @@ public class SqliteApplicationRepository implements ApplicationRepository {
         String applied = rs.getString("applied_date");
         a.setAppliedDate(applied == null ? null : LocalDate.parse(applied));
         a.setNotes(rs.getString("notes"));
+        a.setRequirements(rs.getString("requirements"));
         a.setCreatedAt(LocalDateTime.parse(rs.getString("created_at")));
         a.setUpdatedAt(LocalDateTime.parse(rs.getString("updated_at")));
         return a;

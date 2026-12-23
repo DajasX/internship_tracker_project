@@ -3,10 +3,13 @@ package com.tracker.web;
 import com.tracker.repository.ApplicationRepository;
 import com.tracker.repository.Database;
 import com.tracker.repository.InterviewRepository;
+import com.tracker.repository.SkillRepository;
 import com.tracker.repository.SqliteApplicationRepository;
 import com.tracker.repository.SqliteInterviewRepository;
+import com.tracker.repository.SqliteSkillRepository;
 import com.tracker.service.CsvExporter;
 import com.tracker.service.InterviewService;
+import com.tracker.service.SkillService;
 import com.tracker.service.StatisticsService;
 import com.tracker.service.TrackerService;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,6 +61,16 @@ public class WebApplication {
     @Bean
     InterviewService interviewService(InterviewRepository repository, TrackerService tracker) {
         return new InterviewService(repository, tracker);
+    }
+
+    @Bean
+    SkillRepository skillRepository(Connection connection) throws SQLException {
+        return new SqliteSkillRepository(connection);
+    }
+
+    @Bean
+    SkillService skillService(SkillRepository skills, ApplicationRepository applications, TrackerService tracker) {
+        return new SkillService(skills, applications, tracker);
     }
 
     @Bean

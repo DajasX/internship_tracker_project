@@ -5,6 +5,7 @@ import com.tracker.model.Interview;
 import com.tracker.model.InterviewType;
 import com.tracker.model.Status;
 import com.tracker.service.InterviewService;
+import com.tracker.service.SkillService;
 import com.tracker.service.TrackerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,10 +39,13 @@ class ApplicationControllerTest {
     private TrackerService tracker;
     @Autowired
     private InterviewService interviews;
+    @Autowired
+    private SkillService skills;
 
     @BeforeEach
     void clearDatabase() {
         tracker.all().stream().map(Application::getId).toList().forEach(tracker::delete);
+        skills.setMySkills("");
     }
 
     @Test
@@ -268,5 +272,33 @@ class ApplicationControllerTest {
         mvc.perform(get("/statistics")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("11.2026")))
                 .andExpect(content().string(containsString("100%")));
+    }
+
+    @Test
+    void showsSkillMatch() throws Exception {
+        mvc.perform(post("/applications").param("company", "Google").param("position", "SWE")
+                .param("requirements", "JavaScript, Docker")).andExpect(status().is3xxRedirection());
+        long id = tracker.all().get(0).getId();
+        mvc.perform(get("/applications/" + id)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("your skills")));
+
+        mvc.perform(post("/skills").param("skills", "JS, SQL")).andExpect(redirectedUrl("/skills?saved"));
+
+        mvc.perform(get("/skills")).andExpect(content().string(containsString("JS, SQL")));
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString("50%")));
+        mvc.perform(get("/applications/" + id)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("50% (1 of 2)")))
+                .andExpect(content().string(containsString("<strong>Docker</strong>")));
+    }
+
+    @Test
+    void editFormClearsRequirements() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+        skills.setRequirements(id, "Java");
+
+        mvc.perform(post("/applications/" + id).param("company", "Google").param("position", "SWE")
+                .param("requirements", "")).andExpect(status().is3xxRedirection());
+
+        assertNull(tracker.get(id).getRequirements());
     }
 }

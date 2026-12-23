@@ -12,6 +12,7 @@
     <a th:href="@{/}">Applications</a>
     <a th:href="@{/interviews}">Upcoming interviews</a>
     <a th:href="@{/statistics}">Statistics</a>
+    <strong><a th:href="@{/skills}">My skills</a></strong>
 </nav>
 
 <!-- Only web addresses become links, any other text is shown as it is -->
@@ -32,6 +33,9 @@
     </label>
     <label>Link to the posting
         <input name="url" th:value="${form.url()}">
+    </label>
+    <label>Required skills, separated by commas
+        <textarea name="requirements" rows="3" placeholder="Java, Spring, Docker" th:text="${form.requirements()}"></textarea>
     </label>
     <label>Application date
         <input type="date" name="appliedDate" th:value="${form.appliedDate()}">
