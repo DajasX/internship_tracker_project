@@ -6,6 +6,7 @@ import com.tracker.model.StatusChange;
 import com.tracker.repository.ApplicationRepository;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -17,10 +18,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * Statistics calculated from the status history: conversion funnel,
- * average response time. New metrics (monthly stats, etc.) go here.
+ * average response time, results by month.
  */
 public class StatisticsService {
     /** Statuses that mean the company has answered. */
@@ -50,6 +53,7 @@ public class StatisticsService {
         int offers = 0;
         int rejections = 0;
         List<Long> responseDays = new ArrayList<>();
+        SortedMap<YearMonth, MonthStats> byMonth = new TreeMap<>();
 
         for (Application a : apps) {
             current.merge(a.getStatus(), 1, Integer::sum);
@@ -67,23 +71,26 @@ public class StatisticsService {
             if (reachedAny(reached, Status.TEST_TASK, Status.INTERVIEW, Status.OFFER)) {
                 movedForward++;
             }
-            if (reachedAny(reached, Status.INTERVIEW, Status.OFFER)) {
-                interviews++;
+            int interview = reachedAny(reached, Status.INTERVIEW, Status.OFFER) ? 1 : 0;
+            int offer = reached.contains(Status.OFFER) ? 1 : 0;
+            int rejection = reached.contains(Status.REJECTED) ? 1 : 0;
+            interviews += interview;
+            offers += offer;
+            rejections += rejection;
+
+            LocalDate sentDate = sentDate(a, history);
+            if (sentDate != null) {
+                byMonth.merge(YearMonth.from(sentDate),
+                        new MonthStats(1, interview, offer, rejection), MonthStats::plus);
             }
-            if (reached.contains(Status.OFFER)) {
-                offers++;
-            }
-            if (reached.contains(Status.REJECTED)) {
-                rejections++;
-            }
-            Long days = daysToResponse(a, history);
+            Long days = daysToResponse(sentDate, history);
             if (days != null) {
                 responseDays.add(days);
             }
         }
 
         return new Stats(apps.size(), current, sent, movedForward, interviews, offers, rejections,
-                responseDays.size(), average(responseDays));
+                responseDays.size(), average(responseDays), byMonth);
     }
 
     /**
@@ -100,10 +107,10 @@ public class StatisticsService {
     }
 
     /**
-     * Days from the application date to the first response, or {@code null} if there is
-     * no response yet or the dates don't make sense (response before the application).
+     * The date the application was sent. If it waited in the wishlist and the date was set
+     * before that, the application was really sent when it left the wishlist.
      */
-    private static Long daysToResponse(Application a, List<StatusChange> history) {
+    private static LocalDate sentDate(Application a, List<StatusChange> history) {
         LocalDate sentDate = a.getAppliedDate();
         LocalDate wishlisted = null;
         for (StatusChange c : history) {
@@ -112,14 +119,24 @@ public class StatisticsService {
                 wishlisted = date;
             } else if (c.fromStatus() == Status.WISHLIST && wishlisted != null
                     && (sentDate == null || !sentDate.isAfter(wishlisted))) {
-                // The date was set before the wishlist, so the application was really sent now
                 sentDate = date;
             }
             if (RESPONSES.contains(c.toStatus())) {
-                if (sentDate == null || date.isBefore(sentDate)) {
-                    return null;
-                }
-                return ChronoUnit.DAYS.between(sentDate, date);
+                break; // a response means it had already been sent
+            }
+        }
+        return sentDate;
+    }
+
+    /**
+     * Days from the sent date to the first response, or {@code null} if there is
+     * no response yet or the dates don't make sense (response before the application).
+     */
+    private static Long daysToResponse(LocalDate sentDate, List<StatusChange> history) {
+        for (StatusChange c : history) {
+            if (RESPONSES.contains(c.toStatus())) {
+                LocalDate date = c.changedAt().toLocalDate();
+                return sentDate == null || date.isBefore(sentDate) ? null : ChronoUnit.DAYS.between(sentDate, date);
             }
         }
         return null;
@@ -135,10 +152,13 @@ public class StatisticsService {
      * @param reachedInterview    got an interview or an offer
      * @param responses           applications with a known response time
      * @param averageResponseDays empty if there are no responses yet
+     * @param byMonth             results by the month applications were sent, oldest first;
+     *                            months without applications are skipped
      */
     public record Stats(int total, Map<Status, Integer> byCurrentStatus,
                         int sent, int movedForward, int reachedInterview, int offers, int rejections,
-                        int responses, OptionalDouble averageResponseDays) {
+                        int responses, OptionalDouble averageResponseDays,
+                        SortedMap<YearMonth, MonthStats> byMonth) {
 
         /** Percentage of sent applications. */
         public double percent(int part) {
@@ -147,6 +167,15 @@ public class StatisticsService {
 
         public static double percent(int part, int whole) {
             return whole == 0 ? 0 : part * 100.0 / whole;
+        }
+    }
+
+    /** Applications sent in one month and what they led to, even if the result came later. */
+    public record MonthStats(int sent, int interviews, int offers, int rejections) {
+
+        private MonthStats plus(MonthStats other) {
+            return new MonthStats(sent + other.sent, interviews + other.interviews,
+                    offers + other.offers, rejections + other.rejections);
         }
     }
 }
