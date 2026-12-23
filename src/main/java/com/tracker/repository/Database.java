@@ -45,6 +45,16 @@ public class Database {
                         changed_at     TEXT NOT NULL,
                         comment        TEXT
                     )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS interviews (
+                        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                        application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+                        scheduled_at   TEXT NOT NULL,
+                        type           TEXT NOT NULL,
+                        link           TEXT,
+                        notes          TEXT
+                    )""");
+            st.execute("CREATE INDEX IF NOT EXISTS idx_interviews_app ON interviews(application_id)");
             st.execute("CREATE INDEX IF NOT EXISTS idx_history_app ON status_history(application_id)");
         }
     }
