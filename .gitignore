@@ -8,3 +8,6 @@ target/
 .vscode/
 .idea/
 *.iml
+
+# Local SQL practice
+sql-practice/
