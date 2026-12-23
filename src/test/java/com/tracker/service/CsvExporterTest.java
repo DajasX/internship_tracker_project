@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CsvExporterTest {
-    private static final String HEADER = "id,Company,Position,Status,Application date,Link,Note\r\n";
+    private static final String HEADER = "id,Company,Position,Status,Application date,Link,Note,Requirements\r\n";
 
     private final CsvExporter exporter = new CsvExporter(',');
 
@@ -30,7 +30,7 @@ class CsvExporterTest {
 
     @Test
     void writesHeaderAndRow() {
-        assertEquals(HEADER + "1,Google,SWE Intern,Test task,2026-11-25,,Referral\r\n",
+        assertEquals(HEADER + "1,Google,SWE Intern,Test task,2026-11-25,,Referral,\r\n",
                 exporter.toCsv(List.of(application("Google", "Referral"))));
     }
 
@@ -39,15 +39,17 @@ class CsvExporterTest {
         Application a = application("Google", null);
         a.setAppliedDate(null);
 
-        assertEquals(HEADER + "1,Google,SWE Intern,Test task,,,\r\n", exporter.toCsv(List.of(a)));
+        assertEquals(HEADER + "1,Google,SWE Intern,Test task,,,,\r\n", exporter.toCsv(List.of(a)));
     }
 
     @Test
     void quotesSpecialCharacters() {
-        String csv = exporter.toCsv(List.of(application("Smith, Jones", "Said \"maybe\"")));
+        Application a = application("Smith, Jones", "Said \"maybe\"");
+        a.setRequirements("Java, SQL");
+        String csv = exporter.toCsv(List.of(a));
 
         assertTrue(csv.contains("1,\"Smith, Jones\",SWE Intern"), csv);
-        assertTrue(csv.endsWith(",\"Said \"\"maybe\"\"\"\r\n"), csv);
+        assertTrue(csv.endsWith(",\"Said \"\"maybe\"\"\",\"Java, SQL\"\r\n"), csv);
     }
 
     @Test
@@ -67,7 +69,7 @@ class CsvExporterTest {
 
         exporter.export(List.of(application("Zürich Łódź", null)), file);
 
-        assertEquals("\uFEFF" + HEADER + "1,Zürich Łódź,SWE Intern,Test task,2026-11-25,,\r\n",
+        assertEquals("\uFEFF" + HEADER + "1,Zürich Łódź,SWE Intern,Test task,2026-11-25,,,\r\n",
                 Files.readString(file));
     }
 }

@@ -22,6 +22,15 @@
         <button type="submit">Change status</button>
     </form>
 
+    <h2>Skill match<th:block th:if="${match != null}"
+                             th:text="${': ' + match.percent() + '% (' + match.have.size() + ' of ' + match.total() + ')'}"></th:block></h2>
+    <p th:if="${app.requirements == null}">To see the match, add required skills in the details below.</p>
+    <p th:if="${app.requirements != null and match == null}">To see the match, add <a th:href="@{/skills}">your skills</a>.</p>
+    <th:block th:if="${match != null}">
+        <p th:unless="${match.have.isEmpty()}">You have: <span th:text="${#strings.listJoin(match.have, ', ')}"></span></p>
+        <p th:unless="${match.missing.isEmpty()}">Missing: <strong th:text="${#strings.listJoin(match.missing, ', ')}"></strong></p>
+    </th:block>
+
     <h2>Details</h2>
     <form class="form" method="post" th:action="@{/applications/{id}(id=${app.id})}">
         <th:block th:replace="~{fragments :: fields}"></th:block>

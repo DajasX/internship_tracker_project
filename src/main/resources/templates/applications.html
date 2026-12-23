@@ -33,6 +33,7 @@
                 <th>Company</th>
                 <th>Position</th>
                 <th>Status</th>
+                <th>Skill match</th>
                 <th>Date</th>
                 <th>Note</th>
                 <th>Link</th>
@@ -44,6 +45,7 @@
                 <td th:text="${a.position}"></td>
                 <td><span class="status" th:classappend="${a.status.name().toLowerCase()}"
                           th:text="${a.status.title()}"></span></td>
+                <td th:with="m=${matches[a.id]}" th:text="${m == null ? '' : m.percent() + '%'}"></td>
                 <td class="date" th:text="${a.appliedDate == null ? '' : #temporals.format(a.appliedDate, 'dd.MM.yyyy')}"></td>
                 <td th:text="${a.notes}"></td>
                 <td><th:block th:replace="~{fragments :: webLink(${a.url}, 'Posting')}"></th:block></td>

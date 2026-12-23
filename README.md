@@ -17,6 +17,9 @@ Applications can also be viewed and edited in a browser.
   and results by the month applications were sent
 - Interviews: date and time, type, link to the call and note;
   a list of upcoming interviews, earliest first
+- Skill match: enter your skills and the skills each posting requires, and see
+  how well they match and what is missing; JS and JavaScript or Postgres and
+  PostgreSQL count as the same skill
 - Export all applications to a CSV file for Excel, Numbers or Google Sheets
 - Delete an application
 
@@ -78,8 +81,8 @@ Then open http://localhost:8080. To stop it, press Ctrl+C in the terminal.
 It uses the same `tracker.db`; a different file can be passed after `--web`.
 
 In the browser you can search and filter applications, add and edit them,
-change the status, plan interviews, see statistics, export to CSV and delete
-applications.
+change the status, plan interviews, see statistics and skill match, export to CSV
+and delete applications.
 
 The web interface has no login, so it only accepts connections from
 the same computer.
@@ -109,11 +112,15 @@ src/main/java/com/tracker/
 │   ├── SqliteApplicationRepository.java  SQLite implementation
 │   ├── InterviewRepository.java      interview storage interface
 │   ├── SqliteInterviewRepository.java    SQLite implementation
+│   ├── SkillRepository.java          storage interface for your skills
+│   ├── SqliteSkillRepository.java    SQLite implementation
 │   └── Database.java                 connection and schema
 ├── service/
 │   ├── TrackerService.java           adding applications, changing statuses
 │   ├── InterviewService.java         interviews and upcoming events
 │   ├── StatisticsService.java        statistics
+│   ├── SkillService.java             your skills, requirements and match
+│   ├── SkillNames.java               list parsing and synonyms
 │   └── CsvExporter.java              export to CSV
 ├── ui/
 │   └── ConsoleMenu.java              console menu
@@ -124,6 +131,7 @@ src/main/java/com/tracker/
     ├── InterviewController.java      page with upcoming interviews
     ├── InterviewForm.java            what the user typed in the interview form
     ├── StatisticsController.java     page with statistics
+    ├── SkillController.java          page with your skills
     └── LocalRequestsFilter.java      rejects requests from other websites
 
 src/main/resources/
@@ -150,7 +158,7 @@ from existing data without changing how it is stored.
   - [x] List of applications with search and filter
   - [x] Adding, editing and changing status
   - [x] Statistics, interviews, export and deleting
-- [ ] Your own tech stack and a "requirements" field for each application
-- [ ] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
+- [x] Your own tech stack and a "requirements" field for each application
+- [x] Stack match score per vacancy, with a synonym dictionary (JS = JavaScript, Postgres = PostgreSQL)
 - [ ] Statistics on the most frequently missing skills
 - [ ] Optional: AI-based match assessment using a language model
