@@ -52,18 +52,18 @@ public class SkillService {
     /**
      * Finds skills in the text of a job posting and adds them to the requirements.
      * Requirements entered earlier stay. The text itself is not saved.
+     *
+     * @return false if the text has no known skills; nothing is changed then
      */
-    public void addRequirementsFromPosting(long applicationId, String posting) {
+    public boolean addRequirementsFromPosting(long applicationId, String posting) {
         Application a = tracker.get(applicationId);
-        if (posting == null || posting.isBlank()) {
-            throw new IllegalArgumentException("Paste the text of the posting");
-        }
         List<String> found = SkillFinder.find(posting, mySkills());
         if (found.isEmpty()) {
-            throw new IllegalArgumentException("No known skills found in this text. You can add them in Edit details.");
+            return false;
         }
         String current = a.getRequirements() == null ? "" : a.getRequirements() + ", ";
         setRequirements(applicationId, current + String.join(", ", found));
+        return true;
     }
 
     /**

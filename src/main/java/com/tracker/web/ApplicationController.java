@@ -84,17 +84,19 @@ public class ApplicationController {
     }
 
     /**
-     * Saves a new application. After saving, the browser is redirected to another page,
+     * Saves a new application and finds the required skills in the text of the posting, if there is one. After saving, the browser is redirected to another page,
      * so that refreshing it doesn't send the form again.
      */
     @PostMapping("/applications")
-    public String add(ApplicationForm form, Model model) {
+    public String add(ApplicationForm form, @RequestParam(defaultValue = "") String posting, Model model) {
         try {
             Application a = tracker.add(form.company(), form.position(), form.url(), form.notes(), form.date());
             skills.setRequirements(a.getId(), form.requirements());
-            return "redirect:/applications/" + a.getId() + "?saved";
+            boolean found = posting.isBlank() || skills.addRequirementsFromPosting(a.getId(), posting);
+            return "redirect:/applications/" + a.getId() + (found ? "?saved" : "?saved&noSkills");
         } catch (IllegalArgumentException e) {
             model.addAttribute("form", form);
+            model.addAttribute("posting", posting);
             model.addAttribute("error", e.getMessage());
             return "new-application";
         }
@@ -123,14 +125,12 @@ public class ApplicationController {
     /** Adds the skills found in the text of the posting to the required skills. */
     @PostMapping("/applications/{id}/posting")
     public String readPosting(@PathVariable long id, @RequestParam String posting, Model model) {
-        try {
-            skills.addRequirementsFromPosting(id, posting);
+        if (skills.addRequirementsFromPosting(id, posting)) {
             return "redirect:/applications/" + id + "?saved";
-        } catch (IllegalArgumentException e) {
-            model.addAttribute("posting", posting);
-            model.addAttribute("postingError", e.getMessage());
-            return detailsPage(tracker.get(id), model);
         }
+        model.addAttribute("posting", posting);
+        model.addAttribute("postingError", "No known skills found in this text. You can add them in Edit details.");
+        return detailsPage(tracker.get(id), model);
     }
 
     @PostMapping("/applications/{id}/status")

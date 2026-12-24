@@ -39,8 +39,8 @@ The companies in the screenshots are made up.
 - Skill match: enter your skills and the skills each posting requires, and see
   how well they match and what is missing; JS and JavaScript or Postgres and
   PostgreSQL count as the same skill
-- Skills from a posting: paste its text, and the known technologies in it are added
-  to the required skills
+- Skills from a posting: paste its text when adding an application or later, and the
+  known technologies in it are added to the required skills
 - Missing skills: which skills you lack are required most often
 - Export all applications to a CSV file for Excel, Numbers or Google Sheets
 - Delete an application

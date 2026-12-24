@@ -14,6 +14,8 @@
         <span th:if="${app.notes != null}" th:text="${app.notes}"></span>
     </p>
     <p class="message saved" role="status" th:if="${param.saved != null and error == null and interviewError == null and postingError == null}">Saved.</p>
+    <p class="message failed" role="status" th:if="${param.noSkills != null and error == null and interviewError == null and postingError == null}">No
+        known skills were found in the posting. You can add them in Edit details.</p>
 
     <div class="columns">
         <div>
@@ -53,7 +55,7 @@
             <details class="panel" th:open="${error != null}">
                 <summary>Edit details</summary>
                 <form class="form pairs" method="post" th:action="@{/applications/{id}(id=${app.id})}">
-                    <th:block th:replace="~{fragments :: fields}"></th:block>
+                    <th:block th:replace="~{fragments :: fields(false)}"></th:block>
                     <button type="submit">Save details</button>
                 </form>
             </details>
