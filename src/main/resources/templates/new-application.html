@@ -6,7 +6,7 @@
 <main>
     <h1>New application</h1>
     <form class="form panel pairs" method="post" th:action="@{/applications}">
-        <th:block th:replace="~{fragments :: fields}"></th:block>
+        <th:block th:replace="~{fragments :: fields(true)}"></th:block>
         <button type="submit">Add application</button>
     </form>
 </main>

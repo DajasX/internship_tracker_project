@@ -29,7 +29,8 @@
     </th:block>
 </th:block>
 
-<th:block th:fragment="fields">
+<!-- isNew: a new application takes the text of the posting, an existing one the list of skills -->
+<th:block th:fragment="fields(isNew)">
     <p class="message failed" role="alert" th:if="${error}" th:text="${error}"></p>
     <label>Company
         <input name="company" required th:value="${form.company()}">
@@ -43,7 +44,11 @@
     <label>Application date
         <input type="date" name="appliedDate" th:value="${form.appliedDate()}">
     </label>
-    <label>Required skills, separated by commas
+    <label th:if="${isNew}">Job posting
+        <textarea name="posting" rows="8" th:text="${posting}"
+                  placeholder="Paste the full text from the company's site: the required skills are found in it when you save. You can also do this later."></textarea>
+    </label>
+    <label th:unless="${isNew}">Required skills, separated by commas
         <textarea name="requirements" rows="3" placeholder="Java, Spring, Docker" th:text="${form.requirements()}"></textarea>
     </label>
     <label>Note

@@ -113,9 +113,31 @@ class ApplicationControllerTest {
     }
 
     @Test
+    void newApplicationFindsSkillsInPosting() throws Exception {
+        mvc.perform(get("/applications/new")).andExpect(content().string(containsString("name=\"posting\"")))
+                .andExpect(content().string(not(containsString("name=\"requirements\""))));
+        mvc.perform(post("/applications").param("company", "Google").param("position", "SWE")
+                .param("posting", "We need Java, Git and Docker")).andExpect(status().is3xxRedirection());
+
+        assertEquals("Java, Git, Docker", tracker.all().get(0).getRequirements());
+    }
+
+    @Test
+    void newApplicationIsSavedEvenIfPostingHasNoSkills() throws Exception {
+        String page = mvc.perform(post("/applications").param("company", "Google").param("position", "SWE")
+                .param("posting", "Bring a towel")).andReturn().getResponse().getRedirectedUrl();
+
+        assertEquals("/applications/" + tracker.all().get(0).getId() + "?saved&noSkills", page);
+        mvc.perform(get("/applications/" + tracker.all().get(0).getId()).param("saved", "").param("noSkills", ""))
+                .andExpect(content().string(containsString("known skills were found")));
+    }
+
+    @Test
     void invalidFormShowsErrorAndKeepsInput() throws Exception {
-        mvc.perform(post("/applications").param("company", " ").param("position", "SWE Intern"))
+        mvc.perform(post("/applications").param("company", " ").param("position", "SWE Intern")
+                .param("posting", "We need Java"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("We need Java")))
                 .andExpect(content().string(containsString("Company name is required")))
                 .andExpect(content().string(containsString("value=\"SWE Intern\"")));
         mvc.perform(post("/applications").param("company", "Google").param("position", "SWE")
