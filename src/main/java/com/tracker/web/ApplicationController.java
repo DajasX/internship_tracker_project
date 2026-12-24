@@ -20,7 +20,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 /** Pages with applications. */
@@ -48,10 +52,22 @@ public class ApplicationController {
     @GetMapping("/")
     public String list(@RequestParam(defaultValue = "") String company,
                        @RequestParam(required = false) Status status, Model model) {
-        List<Application> applications = company.isBlank() ? tracker.all() : tracker.searchByCompany(company);
+        List<Application> all = tracker.all();
+        Map<Status, Integer> counts = new EnumMap<>(Status.class);
+        for (Status s : Status.values()) {
+            counts.put(s, 0);
+        }
+        all.forEach(a -> counts.merge(a.getStatus(), 1, Integer::sum));
+
+        List<Application> applications = company.isBlank() ? all : tracker.searchByCompany(company);
         if (status != null) {
             applications = applications.stream().filter(a -> a.getStatus() == status).toList();
         }
+        model.addAttribute("total", all.size());
+        model.addAttribute("upcoming", interviews.upcoming(LocalDateTime.now()).stream().limit(2).toList());
+        model.addAttribute("missingSkills", skills.missingSkills().stream().limit(4).toList());
+        model.addAttribute("counts", counts);
+        model.addAttribute("largest", Collections.max(counts.values())); // the tallest column of the chart
         model.addAttribute("applications", applications);
         model.addAttribute("matches", skills.matches(applications));
         model.addAttribute("statuses", Status.values());
@@ -101,6 +117,19 @@ public class ApplicationController {
             model.addAttribute("form", form);
             model.addAttribute("error", e.getMessage());
             return detailsPage(a, model);
+        }
+    }
+
+    /** Adds the skills found in the text of the posting to the required skills. */
+    @PostMapping("/applications/{id}/posting")
+    public String readPosting(@PathVariable long id, @RequestParam String posting, Model model) {
+        try {
+            skills.addRequirementsFromPosting(id, posting);
+            return "redirect:/applications/" + id + "?saved";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("posting", posting);
+            model.addAttribute("postingError", e.getMessage());
+            return detailsPage(tracker.get(id), model);
         }
     }
 

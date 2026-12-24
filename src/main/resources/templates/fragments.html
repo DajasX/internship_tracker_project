@@ -8,12 +8,18 @@
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
-<nav th:fragment="menu">
-    <a th:href="@{/}">Applications</a>
-    <a th:href="@{/interviews}">Upcoming interviews</a>
-    <a th:href="@{/statistics}">Statistics</a>
-    <a th:href="@{/skills}">My skills</a>
-</nav>
+<!-- page: which menu item is open now -->
+<header class="top" th:fragment="menu(page)">
+    <div>
+        <a class="brand" th:href="@{/}">Internship Tracker</a>
+        <nav>
+            <a th:href="@{/}" th:attr="aria-current=${page == 'applications' ? 'page' : null}">Applications</a>
+            <a th:href="@{/interviews}" th:attr="aria-current=${page == 'interviews' ? 'page' : null}">Interviews</a>
+            <a th:href="@{/statistics}" th:attr="aria-current=${page == 'statistics' ? 'page' : null}">Statistics</a>
+            <a th:href="@{/skills}" th:attr="aria-current=${page == 'skills' ? 'page' : null}">My skills</a>
+        </nav>
+    </div>
+</header>
 
 <!-- Only web addresses become links, any other text is shown as it is -->
 <th:block th:fragment="webLink(url, title)">
@@ -34,15 +40,18 @@
     <label>Link to the posting
         <input name="url" th:value="${form.url()}">
     </label>
-    <label>Required skills, separated by commas
-        <textarea name="requirements" rows="3" placeholder="Java, Spring, Docker" th:text="${form.requirements()}"></textarea>
-    </label>
     <label>Application date
         <input type="date" name="appliedDate" th:value="${form.appliedDate()}">
+    </label>
+    <label>Required skills, separated by commas
+        <textarea name="requirements" rows="3" placeholder="Java, Spring, Docker" th:text="${form.requirements()}"></textarea>
     </label>
     <label>Note
         <textarea name="notes" rows="3" th:text="${form.notes()}"></textarea>
     </label>
 </th:block>
+
+<!-- Horizontal bar next to a number; the number itself is always written as text -->
+<td class="bar" th:fragment="bar(value, max)"><span th:style="|--share: ${max == 0 ? 0 : value * 1.0 / max}|"></span></td>
 </body>
 </html>

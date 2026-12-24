@@ -2,11 +2,11 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Upcoming interviews')}"></head>
 <body>
+<header th:replace="~{fragments :: menu('interviews')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>Upcoming interviews</h1>
     <p class="empty" th:if="${upcoming.isEmpty()}">No upcoming interviews. To add one, open an application.</p>
-    <div class="table" th:unless="${upcoming.isEmpty()}">
+    <div class="table panel" th:unless="${upcoming.isEmpty()}">
         <table>
             <thead>
             <tr>
