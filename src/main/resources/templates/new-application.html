@@ -2,10 +2,10 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('New application')}"></head>
 <body>
+<header th:replace="~{fragments :: menu('applications')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>New application</h1>
-    <form class="form" method="post" th:action="@{/applications}">
+    <form class="form panel pairs" method="post" th:action="@{/applications}">
         <th:block th:replace="~{fragments :: fields}"></th:block>
         <button type="submit">Add application</button>
     </form>

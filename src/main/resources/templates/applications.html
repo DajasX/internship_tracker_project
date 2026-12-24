@@ -2,59 +2,96 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Internship Tracker')}"></head>
 <body>
+<header th:replace="~{fragments :: menu('applications')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
     <div class="title">
-        <h1>Internship Tracker</h1>
+        <h1>Applications</h1>
         <a class="button" th:href="@{/applications/new}">Add application</a>
     </div>
 
-    <form class="filters" method="get" th:action="@{/}">
-        <label>Company
-            <input type="search" name="company" th:value="${company}">
-        </label>
-        <label>Status
-            <select name="status">
-                <option value="">Any</option>
-                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}"
-                        th:selected="${s == status}"></option>
-            </select>
-        </label>
-        <button type="submit">Show</button>
-        <a th:href="@{/}" th:if="${status != null or !#strings.isEmpty(company)}">Reset</a>
-    </form>
-
-    <p class="empty" th:if="${applications.isEmpty()}">No applications found.</p>
-
-    <div class="table" th:unless="${applications.isEmpty()}">
-        <table>
-            <thead>
-            <tr>
-                <th>Company</th>
-                <th>Position</th>
-                <th>Status</th>
-                <th>Skill match</th>
-                <th>Date</th>
-                <th>Note</th>
-                <th>Link</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="a : ${applications}">
-                <td><a th:href="@{/applications/{id}(id=${a.id})}" th:text="${a.company}"></a></td>
-                <td th:text="${a.position}"></td>
-                <td><span class="status" th:classappend="${a.status.name().toLowerCase()}"
-                          th:text="${a.status.title()}"></span></td>
-                <td th:with="m=${matches[a.id]}" th:text="${m == null ? '' : m.percent() + '%'}"></td>
-                <td class="date" th:text="${a.appliedDate == null ? '' : #temporals.format(a.appliedDate, 'dd.MM.yyyy')}"></td>
-                <td th:text="${a.notes}"></td>
-                <td><th:block th:replace="~{fragments :: webLink(${a.url}, 'Posting')}"></th:block></td>
-            </tr>
-            </tbody>
-        </table>
+    <!-- How many applications are at each stage; a click shows only them -->
+    <div class="overview" th:unless="${total == 0}">
+        <ul class="stages panel" aria-label="Applications by status">
+            <li th:each="c : ${counts}">
+                <a th:href="@{/(status=${c.key.name()})}" th:attr="aria-current=${c.key == status ? 'true' : null}"
+                   th:classappend="${c.key.name().toLowerCase()}">
+                    <span class="number" th:text="${c.value}"></span>
+                    <span class="column" th:style="|--share: ${c.value * 1.0 / largest}|"></span>
+                    <span class="name" th:text="${c.key.title()}"></span>
+                </a>
+            </li>
+        </ul>
+        <section class="panel soon">
+            <h2>Next interviews</h2>
+            <p class="empty" th:if="${upcoming.isEmpty()}">Nothing planned yet.</p>
+            <ul class="plain">
+                <li th:each="u : ${upcoming}">
+                    <a th:href="@{/applications/{id}(id=${u.application.id})}" th:text="${u.application.company}"></a>
+                    <span class="date" th:text="${#temporals.format(u.interview.scheduledAt, 'dd.MM.yyyy HH:mm')}"></span>
+                </li>
+            </ul>
+            <h2>Learn next</h2>
+            <p class="empty" th:if="${missingSkills.isEmpty()}">No missing skills found yet.</p>
+            <ul class="chips missing">
+                <li th:each="s : ${missingSkills}"><span th:text="${s.name}"></span>
+                    <span class="note" th:text="${'× ' + s.applications}"></span></li>
+            </ul>
+        </section>
     </div>
-    <p class="count" th:unless="${applications.isEmpty()}">Applications: <span th:text="${applications.size()}"></span></p>
-    <p><a th:href="@{/applications.csv}">Export all to CSV</a></p>
+
+    <div class="panel list">
+        <form class="filters" method="get" th:action="@{/}">
+            <label>Company
+                <input type="search" name="company" th:value="${company}">
+            </label>
+            <label>Status
+                <select name="status">
+                    <option value="">Any</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}"
+                            th:selected="${s == status}"></option>
+                </select>
+            </label>
+            <button type="submit">Show</button>
+            <a th:href="@{/}" th:if="${status != null or !#strings.isEmpty(company)}">Reset</a>
+        </form>
+
+        <p class="empty" th:if="${applications.isEmpty()}">No applications found.</p>
+
+        <div class="table" th:unless="${applications.isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Company</th>
+                    <th>Position</th>
+                    <th>Status</th>
+                    <th>Skill match</th>
+                    <th>Date</th>
+                    <th>Note</th>
+                    <th>Link</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${applications}">
+                    <td><a th:href="@{/applications/{id}(id=${a.id})}" th:text="${a.company}"></a></td>
+                    <td th:text="${a.position}"></td>
+                    <td><span class="status" th:classappend="${a.status.name().toLowerCase()}"
+                              th:text="${a.status.title()}"></span></td>
+                    <td th:with="m=${matches[a.id]}">
+                        <span class="match" th:if="${m != null}">
+                            <span class="meter" th:style="|--share: ${m.percent() / 100.0}|"></span>
+                            <span th:text="${m.percent() + '%'}"></span>
+                        </span>
+                    </td>
+                    <td class="date" th:text="${a.appliedDate == null ? '' : #temporals.format(a.appliedDate, 'dd.MM.yyyy')}"></td>
+                    <td th:text="${a.notes}"></td>
+                    <td><th:block th:replace="~{fragments :: webLink(${a.url}, 'Posting')}"></th:block></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="count"><span>Applications: <span th:text="${applications.size()}"></span></span>
+            <a th:href="@{/applications.csv}">Export all to CSV</a></p>
+    </div>
 </main>
 </body>
 </html>

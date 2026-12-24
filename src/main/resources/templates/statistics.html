@@ -2,8 +2,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Statistics')}"></head>
 <body>
+<header th:replace="~{fragments :: menu('statistics')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>Statistics</h1>
     <p class="empty" th:if="${stats.total == 0}">No applications yet.</p>
     <th:block th:unless="${stats.total == 0}">
@@ -13,20 +13,24 @@
             <span th:unless="${stats.averageResponseDays.isPresent()}">no responses yet</span>
         </p>
 
+        <div class="grid">
+        <section class="panel">
         <h2>Conversion funnel</h2>
         <div class="table">
             <table>
                 <thead>
                 <tr>
                     <th>Stage</th>
+                    <th></th>
                     <th class="number">Applications</th>
                     <th class="number">Of sent</th>
-                    <th class="number">Of previous stage</th>
+                    <th class="number">Of previous</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr>
                     <td>Sent</td>
+                    <td th:replace="~{fragments :: bar(${stats.sent}, ${stats.sent})}"></td>
                     <td class="number" th:text="${stats.sent}"></td>
                     <td></td>
                     <td></td>
@@ -40,13 +44,16 @@
         <p>Rejections: <span th:text="${stats.rejections}"></span>
             (<span th:text="${#numbers.formatDecimal(stats.percent(stats.rejections), 1, 0) + '%'}"></span> of sent)</p>
 
-        <th:block th:unless="${stats.byMonth.isEmpty()}">
+        </section>
+
+        <section class="panel" th:unless="${stats.byMonth.isEmpty()}">
             <h2>By month sent</h2>
             <div class="table">
                 <table>
                     <thead>
                     <tr>
                         <th>Month</th>
+                        <th></th>
                         <th class="number">Sent</th>
                         <th class="number">Interviews</th>
                         <th class="number">Offers</th>
@@ -56,6 +63,7 @@
                     <tbody>
                     <tr th:each="m : ${stats.byMonth}">
                         <td th:text="${#temporals.format(m.key, 'MM.yyyy')}"></td>
+                        <td th:replace="~{fragments :: bar(${m.value.sent}, ${stats.sent})}"></td>
                         <td class="number" th:text="${m.value.sent}"></td>
                         <td class="number" th:text="${m.value.interviews}"></td>
                         <td class="number" th:text="${m.value.offers}"></td>
@@ -64,8 +72,9 @@
                     </tbody>
                 </table>
             </div>
-        </th:block>
+        </section>
 
+        <section class="panel">
         <h2>Missing skills</h2>
         <p th:if="${missingSkills.isEmpty()}">Nothing to show. Add <a th:href="@{/skills}">your skills</a>
             and required skills in your applications to see what to learn first.</p>
@@ -74,28 +83,36 @@
                 <thead>
                 <tr>
                     <th>Skill</th>
-                    <th class="number">Applications that require it</th>
+                    <th></th>
+                    <th class="number">Applications</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="s : ${missingSkills}">
                     <td th:text="${s.name}"></td>
+                    <td th:replace="~{fragments :: bar(${s.applications}, ${missingSkills[0].applications})}"></td>
                     <td class="number" th:text="${s.applications}"></td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
+        </section>
+
+        <section class="panel">
         <h2>Current statuses</h2>
         <div class="table">
             <table>
                 <tbody>
                 <tr th:each="s : ${stats.byCurrentStatus}">
                     <td th:text="${s.key.title()}"></td>
+                    <td th:replace="~{fragments :: bar(${s.value}, ${stats.total})}"></td>
                     <td class="number" th:text="${s.value}"></td>
                 </tr>
                 </tbody>
             </table>
+        </div>
+        </section>
         </div>
     </th:block>
 </main>
@@ -104,6 +121,7 @@
 <table th:remove="all">
     <tr th:fragment="stage(title, count, previous)">
         <td th:text="${title}"></td>
+        <td th:replace="~{fragments :: bar(${count}, ${stats.sent})}"></td>
         <td class="number" th:text="${count}"></td>
         <td class="number" th:text="${#numbers.formatDecimal(stats.percent(count), 1, 0) + '%'}"></td>
         <td class="number" th:text="${#numbers.formatDecimal(stats.percent(count, previous), 1, 0) + '%'}"></td>

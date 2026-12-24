@@ -2,17 +2,46 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('My skills')}"></head>
 <body>
+<header th:replace="~{fragments :: menu('skills')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>My skills</h1>
     <p class="message saved" role="status" th:if="${param.saved != null}">Saved.</p>
-    <p>They are compared with the requirements of each application.</p>
-    <form class="form" method="post" th:action="@{/skills}">
-        <label>Skills, separated by commas
-            <textarea name="skills" rows="5" placeholder="Java, SQL, Git" th:text="${skills}"></textarea>
-        </label>
-        <button type="submit">Save skills</button>
-    </form>
+    <div class="columns">
+        <section class="panel">
+            <h2>What I know</h2>
+            <ul class="chips have" th:unless="${mySkills.isEmpty()}">
+                <li th:each="s : ${mySkills}" th:text="${s}"></li>
+            </ul>
+            <form class="form" method="post" th:action="@{/skills}">
+                <label>Skills, separated by commas
+                    <textarea name="skills" rows="4" placeholder="Java, SQL, Git" th:text="${skills}"></textarea>
+                </label>
+                <p class="hint">They are compared with the requirements of each application.</p>
+                <button type="submit">Save skills</button>
+            </form>
+        </section>
+        <section class="panel">
+            <h2>What to learn next</h2>
+            <p class="empty" th:if="${missingSkills.isEmpty()}">Skills that your applications require and you don't have
+                yet will appear here.</p>
+            <table th:unless="${missingSkills.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>Skill</th>
+                    <th></th>
+                    <th class="number">Applications</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${missingSkills}">
+                    <td th:text="${s.name}"></td>
+                    <td th:replace="~{fragments :: bar(${s.applications}, ${missingSkills[0].applications})}"></td>
+                    <td class="number" th:text="${s.applications}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
 </main>
 </body>
 </html>

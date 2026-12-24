@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -288,7 +289,7 @@ class ApplicationControllerTest {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString("50%")));
         mvc.perform(get("/applications/" + id)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("50% (1 of 2)")))
-                .andExpect(content().string(containsString("<strong>Docker</strong>")));
+                .andExpect(content().string(containsString("<li>Docker</li>")));
     }
 
     @Test
@@ -312,5 +313,50 @@ class ApplicationControllerTest {
         mvc.perform(get("/statistics")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<td>Docker</td>")))
                 .andExpect(content().string(not(containsString("<td>Java</td>"))));
+    }
+
+    @Test
+    void findsRequiredSkillsInPosting() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+        skills.setRequirements(id, "Git");
+
+        mvc.perform(post("/applications/" + id + "/posting").param("posting", "We need Java, Git and Docker"))
+                .andExpect(redirectedUrl("/applications/" + id + "?saved"));
+
+        assertEquals("Git, Java, Docker", tracker.get(id).getRequirements());
+    }
+
+    @Test
+    void postingWithoutSkillsShowsErrorAndKeepsText() throws Exception {
+        long id = tracker.add("Google", "SWE", null, null, null).getId();
+        skills.setRequirements(id, "Git");
+
+        mvc.perform(post("/applications/" + id + "/posting").param("posting", "Bring a towel"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No known skills found")))
+                .andExpect(content().string(containsString("Bring a towel")));
+        assertEquals("Git", tracker.get(id).getRequirements());
+    }
+
+    @Test
+    void styleAddressChangesWithItsContent() throws Exception {
+        String page = mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        var link = Pattern.compile("/style-[0-9a-f]+\\.css").matcher(page);
+
+        assertTrue(link.find(), "no hash in the address of style.css");
+        mvc.perform(get(link.group())).andExpect(status().isOk());
+    }
+
+    @Test
+    void chartCountsAllApplicationsEvenWhenFiltered() throws Exception {
+        mvc.perform(get("/")).andExpect(content().string(not(containsString("class=\"stages\""))));
+        tracker.add("Google", "SWE", null, null, null);
+        tracker.add("SAP", "SWE", null, null, null);
+        tracker.changeStatus(tracker.add("BMW", "SWE", null, null, null).getId(), Status.REJECTED, null);
+
+        mvc.perform(get("/").param("status", "REJECTED"))
+                .andExpect(content().string(containsString("<span class=\"number\">2</span>")))
+                .andExpect(content().string(containsString("--share: 0.5")))
+                .andExpect(content().string(not(containsString("Google"))));
     }
 }

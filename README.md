@@ -39,6 +39,8 @@ The companies in the screenshots are made up.
 - Skill match: enter your skills and the skills each posting requires, and see
   how well they match and what is missing; JS and JavaScript or Postgres and
   PostgreSQL count as the same skill
+- Skills from a posting: paste its text, and the known technologies in it are added
+  to the required skills
 - Missing skills: which skills you lack are required most often
 - Export all applications to a CSV file for Excel, Numbers or Google Sheets
 - Delete an application
@@ -98,6 +100,8 @@ java -jar target/internship-tracker.jar --web
 ```
 
 Then open http://localhost:8080. To stop it, press Ctrl+C in the terminal.
+On macOS you can double-click `start.command` instead: it builds the project if
+needed, starts the site and opens the browser.
 It uses the same `tracker.db`; a different file can be passed after `--web`.
 
 In the browser you can search and filter applications, add and edit them,
@@ -142,6 +146,7 @@ src/main/java/com/tracker/
 │   ├── StatisticsService.java        statistics
 │   ├── SkillService.java             your skills, requirements and match
 │   ├── SkillNames.java               list parsing and synonyms
+│   ├── SkillFinder.java              finds skills in the text of a posting
 │   └── CsvExporter.java              export to CSV
 ├── ui/
 │   └── ConsoleMenu.java              console menu

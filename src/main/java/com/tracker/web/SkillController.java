@@ -19,6 +19,8 @@ public class SkillController {
     @GetMapping("/skills")
     public String skills(Model model) {
         model.addAttribute("skills", String.join(", ", skills.mySkills()));
+        model.addAttribute("mySkills", skills.mySkills());
+        model.addAttribute("missingSkills", skills.missingSkills());
         return "skills";
     }
 

@@ -2,120 +2,140 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${app.company})}"></head>
 <body>
+<header th:replace="~{fragments :: menu('applications')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
-    <h1 th:text="${app.company + ' — ' + app.position}"></h1>
-    <p class="message saved" role="status" th:if="${param.saved != null and error == null and interviewError == null}">Saved.</p>
+    <div class="title">
+        <h1 th:text="${app.company + ' — ' + app.position}"></h1>
+        <span class="status" th:classappend="${app.status.name().toLowerCase()}" th:text="${app.status.title()}"></span>
+    </div>
+    <p class="facts">
+        <span th:if="${app.appliedDate != null}" th:text="${'Date: ' + #temporals.format(app.appliedDate, 'dd.MM.yyyy')}"></span>
+        <span th:if="${app.url != null}"><th:block th:replace="~{fragments :: webLink(${app.url}, 'Open the posting')}"></th:block></span>
+        <span th:if="${app.notes != null}" th:text="${app.notes}"></span>
+    </p>
+    <p class="message saved" role="status" th:if="${param.saved != null and error == null and interviewError == null and postingError == null}">Saved.</p>
 
-    <h2>Status: <span class="status" th:classappend="${app.status.name().toLowerCase()}"
-                      th:text="${app.status.title()}"></span></h2>
-    <form class="form" method="post" th:action="@{/applications/{id}/status(id=${app.id})}">
-        <label>New status
-            <select name="status">
-                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}"
-                        th:selected="${s == app.status}"></option>
-            </select>
-        </label>
-        <label>Comment (optional)
-            <input name="comment">
-        </label>
-        <button type="submit">Change status</button>
-    </form>
+    <div class="columns">
+        <div>
+            <section class="panel">
+                <h2>Skill match</h2>
+                <p th:if="${app.requirements == null}">To see the match, paste the job posting below
+                    or add required skills in the details.</p>
+                <p th:if="${app.requirements != null and match == null}">To see the match, add <a th:href="@{/skills}">your skills</a>.</p>
+                <th:block th:if="${match != null}">
+                    <p class="result" th:text="${match.percent() + '% (' + match.have.size() + ' of ' + match.total() + ')'}"></p>
+                    <span class="meter wide" th:style="|--share: ${match.percent() / 100.0}|"></span>
+                    <th:block th:unless="${match.have.isEmpty()}">
+                        <h3>You have</h3>
+                        <ul class="chips have"><li th:each="s : ${match.have}" th:text="${s}"></li></ul>
+                    </th:block>
+                    <th:block th:unless="${match.missing.isEmpty()}">
+                        <h3>Missing</h3>
+                        <ul class="chips missing"><li th:each="s : ${match.missing}" th:text="${s}"></li></ul>
+                    </th:block>
+                </th:block>
+            </section>
 
-    <h2>Skill match<th:block th:if="${match != null}"
-                             th:text="${': ' + match.percent() + '% (' + match.have.size() + ' of ' + match.total() + ')'}"></th:block></h2>
-    <p th:if="${app.requirements == null}">To see the match, add required skills in the details below.</p>
-    <p th:if="${app.requirements != null and match == null}">To see the match, add <a th:href="@{/skills}">your skills</a>.</p>
-    <th:block th:if="${match != null}">
-        <p th:unless="${match.have.isEmpty()}">You have: <span th:text="${#strings.listJoin(match.have, ', ')}"></span></p>
-        <p th:unless="${match.missing.isEmpty()}">Missing: <strong th:text="${#strings.listJoin(match.missing, ', ')}"></strong></p>
-    </th:block>
+            <section class="panel">
+                <h2>Job posting</h2>
+                <form class="form" method="post" th:action="@{/applications/{id}/posting(id=${app.id})}">
+                    <p class="message failed" role="alert" th:if="${postingError}" th:text="${postingError}"></p>
+                    <label>Paste the job posting here
+                        <textarea name="posting" rows="6" required th:text="${posting}"></textarea>
+                    </label>
+                    <p class="hint">Paste the full text from the company's site, not your own skills: those are on the
+                        <a th:href="@{/skills}">My skills</a> page. The skills found in it are added to the required
+                        skills; you can correct them in Edit details.</p>
+                    <button type="submit">Find skills</button>
+                </form>
+            </section>
 
-    <h2>Details</h2>
-    <form class="form" method="post" th:action="@{/applications/{id}(id=${app.id})}">
-        <th:block th:replace="~{fragments :: fields}"></th:block>
-        <button type="submit">Save details</button>
-    </form>
+            <details class="panel" th:open="${error != null}">
+                <summary>Edit details</summary>
+                <form class="form pairs" method="post" th:action="@{/applications/{id}(id=${app.id})}">
+                    <th:block th:replace="~{fragments :: fields}"></th:block>
+                    <button type="submit">Save details</button>
+                </form>
+            </details>
+        </div>
 
-    <h2>Interviews</h2>
-    <div class="table" th:unless="${interviews.isEmpty()}">
-        <table>
-            <thead>
-            <tr>
-                <th>When</th>
-                <th>Type</th>
-                <th>Link</th>
-                <th>Note</th>
-                <th></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="i : ${interviews}">
-                <td class="date" th:text="${#temporals.format(i.scheduledAt, 'dd.MM.yyyy HH:mm')}"></td>
-                <td th:text="${i.type.title()}"></td>
-                <td><th:block th:replace="~{fragments :: webLink(${i.link}, 'Call')}"></th:block></td>
-                <td th:text="${i.notes}"></td>
-                <td>
-                    <form method="post" onsubmit="return confirm('Delete this interview?')"
-                          th:action="@{/applications/{id}/interviews/{i}/delete(id=${app.id}, i=${i.id})}">
-                        <button class="danger" type="submit">Delete</button>
+        <div>
+            <section class="panel">
+                <h2>Status</h2>
+                <ol class="timeline">
+                    <li th:each="c : ${history}" th:classappend="${c.toStatus.name().toLowerCase()}">
+                        <strong th:text="${c.toStatus.title()}"></strong>
+                        <span class="date" th:text="${#temporals.format(c.changedAt, 'dd.MM.yyyy HH:mm')}"></span>
+                        <span class="note" th:if="${c.comment != null}" th:text="${c.comment}"></span>
+                    </li>
+                </ol>
+                <form class="form" method="post" th:action="@{/applications/{id}/status(id=${app.id})}">
+                    <label>New status
+                        <select name="status">
+                            <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}"
+                                    th:selected="${s == app.status}"></option>
+                        </select>
+                    </label>
+                    <label>Comment (optional)
+                        <input name="comment">
+                    </label>
+                    <button type="submit">Change status</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2>Interviews</h2>
+                <p class="empty" th:if="${interviews.isEmpty()}">No interviews yet.</p>
+                <ul class="interviews" th:unless="${interviews.isEmpty()}">
+                    <li th:each="i : ${interviews}">
+                        <strong class="date" th:text="${#temporals.format(i.scheduledAt, 'dd.MM.yyyy HH:mm')}"></strong>
+                        <span th:text="${i.type.title()}"></span>
+                        <th:block th:replace="~{fragments :: webLink(${i.link}, 'Call')}"></th:block>
+                        <span class="note" th:if="${i.notes != null}" th:text="${i.notes}"></span>
+                        <form method="post" onsubmit="return confirm('Delete this interview?')"
+                              th:action="@{/applications/{id}/interviews/{i}/delete(id=${app.id}, i=${i.id})}">
+                            <button class="danger" type="submit">Delete</button>
+                        </form>
+                    </li>
+                </ul>
+                <details th:open="${interviewError != null}">
+                    <summary>Add interview</summary>
+                    <form class="form" method="post" th:action="@{/applications/{id}/interviews(id=${app.id})}">
+                        <p class="message failed" role="alert" th:if="${interviewError}" th:text="${interviewError}"></p>
+                        <label>Date and time
+                            <input type="datetime-local" name="scheduledAt" required th:value="${interviewForm.scheduledAt()}">
+                        </label>
+                        <label>Type
+                            <select name="type">
+                                <option th:each="t : ${interviewTypes}" th:value="${t.name()}" th:text="${t.title()}"
+                                        th:selected="${t == interviewForm.type()}"></option>
+                            </select>
+                        </label>
+                        <label>Link to the call (optional)
+                            <input name="link" th:value="${interviewForm.link()}">
+                        </label>
+                        <label>Note (optional)
+                            <input name="notes" th:value="${interviewForm.notes()}">
+                        </label>
+                        <label class="check" th:unless="${app.status.isFinal() or app.status.name() == 'INTERVIEW'}">
+                            <input type="checkbox" name="changeStatus" value="true" checked>
+                            Change status to Interview
+                        </label>
+                        <button type="submit">Add interview</button>
                     </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-    <h3>Add interview</h3>
-    <form class="form" method="post" th:action="@{/applications/{id}/interviews(id=${app.id})}">
-        <p class="message failed" role="alert" th:if="${interviewError}" th:text="${interviewError}"></p>
-        <label>Date and time
-            <input type="datetime-local" name="scheduledAt" required th:value="${interviewForm.scheduledAt()}">
-        </label>
-        <label>Type
-            <select name="type">
-                <option th:each="t : ${interviewTypes}" th:value="${t.name()}" th:text="${t.title()}"
-                        th:selected="${t == interviewForm.type()}"></option>
-            </select>
-        </label>
-        <label>Link to the call (optional)
-            <input name="link" th:value="${interviewForm.link()}">
-        </label>
-        <label>Note (optional)
-            <input name="notes" th:value="${interviewForm.notes()}">
-        </label>
-        <label class="check" th:unless="${app.status.isFinal() or app.status.name() == 'INTERVIEW'}">
-            <input type="checkbox" name="changeStatus" value="true" checked>
-            Change status to Interview
-        </label>
-        <button type="submit">Add interview</button>
-    </form>
+                </details>
+            </section>
 
-    <h2>Status history</h2>
-    <div class="table">
-        <table>
-            <thead>
-            <tr>
-                <th>When</th>
-                <th>Status</th>
-                <th>Comment</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="c : ${history}">
-                <td class="date" th:text="${#temporals.format(c.changedAt, 'dd.MM.yyyy HH:mm')}"></td>
-                <td th:text="${c.toStatus.title()}"></td>
-                <td th:text="${c.comment}"></td>
-            </tr>
-            </tbody>
-        </table>
+            <section class="panel">
+                <h2>Delete application</h2>
+                <p>Its interviews and status history will be deleted too. This can't be undone.</p>
+                <form method="post" th:action="@{/applications/{id}/delete(id=${app.id})}"
+                      onsubmit="return confirm('Delete this application?')">
+                    <button class="danger" type="submit">Delete application</button>
+                </form>
+            </section>
+        </div>
     </div>
-
-    <h2>Delete application</h2>
-    <p>Its interviews and status history will be deleted too. This can't be undone.</p>
-    <form method="post" th:action="@{/applications/{id}/delete(id=${app.id})}"
-          onsubmit="return confirm('Delete this application?')">
-        <button class="danger" type="submit">Delete application</button>
-    </form>
 </main>
 </body>
 </html>

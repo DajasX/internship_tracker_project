@@ -2,8 +2,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Page not available')}"></head>
 <body>
+<header th:replace="~{fragments :: menu('none')}"></header>
 <main>
-    <nav th:replace="~{fragments :: menu}"></nav>
     <h1>This page can't be shown</h1>
     <p>The address may be wrong, or the application was deleted.</p>
 </main>
